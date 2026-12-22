@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uphoria 2027: Some Stories Never End</title>
+<meta name="claude:search" content="Single-page website for Uphoria 2027, a university cultural fest themed Some Stories Never End. Burgundy to ember palette, animated shard hero, event books, night tickets, accommodation, sponsors and brochure.">
+<meta name="description" content="Uphoria 2027, Bennett University's cultural fest. 12 to 14 February 2027, Greater Noida. Music, dance, theatre, fashion, art, gaming and three nights on the main stage.">
+<meta name="theme-color" content="#40011e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Uphoria 2027: Some Stories Never End">
+<meta property="og:description" content="Bennett University's cultural fest. 12 to 14 February 2027.">
+<meta property="og:image" content="assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/logo-white.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#about">Skip to content</a>
+<canvas id="silk" aria-hidden="true"></canvas>
+<canvas id="thread" aria-hidden="true"></canvas>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Uphoria 2027, back to top"><img src="assets/wordmark.svg" width="118" height="40" alt=""><span>Bennett University</span></a>
+  <nav id="menu" aria-label="Main">
+    <a href="#about">About</a><a href="#events">Events</a><a href="#stay">Accommodation</a><a href="#sponsors">Sponsors</a><a href="#brochure">Brochure</a>
+  </nav>
+  <button class="btn small" data-register>Register</button>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <h1 class="sr">Uphoria 2027, Bennett University. Some Stories Never End.</h1>
+  <canvas id="shards" aria-hidden="true"></canvas>
+  <noscript><img class="nojs" src="assets/logo-white.webp" alt="Uphoria 2027"></noscript>
+  <div class="caption">
+    <div class="lines" id="lines">
+      <p class="a">Most stories stop here.</p>
+      <p class="b on">Ours opens again in February.</p>
+    </div>
+    <p class="when">12 to 14 February 2027, Greater Noida</p>
+    <div class="acts"><button class="btn" data-register>Register</button><a class="link" href="#events">See the events</a></div>
+  </div>
+  <div class="ticker" id="ticker" aria-hidden="true"></div>
+</section>
+
+<section class="about" id="about">
+  <div class="wrap split">
+    <figure class="port" id="port">
+      <div class="disc"><img class="ph" src="assets/photos/stage.webp" width="900" height="900" alt="The Uphoria 2026 main stage lit red, with the crowd in front"><img class="duo" src="assets/couple.svg" alt=""></div>
+    </figure>
+    <div class="copy">
+      <h2>A fest is three days. What you take home isn’t.</h2>
+      <p class="lead">Uphoria is Bennett University’s cultural fest. For three days in February, students sing, dance, act, paint, play and stay up far too late.</p>
+      <p>The song you’ll hum in June. The stranger who becomes your best friend. The stage you were scared to walk onto. This year’s theme is for all of it: some stories never end.</p>
+      <dl class="facts">
+        <div><dt>Days</dt><dd>3</dd></div><div><dt>Competitions</dt><dd id="nEvents">35</dd></div><div><dt>Art forms</dt><dd id="nArts">9</dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="count" id="count" role="timer" aria-label="Time until Uphoria 2027">
+    <p>The next chapter opens in</p>
+    <div class="digits"><span><b data-c="d">00</b>days</span><span><b data-c="h">00</b>hours</span><span><b data-c="m">00</b>minutes</span><span><b data-c="s">00</b>seconds</span></div>
+  </div>
+  <div class="reel-head wrap"><h3>Earlier chapters</h3></div>
+  <div class="reel" id="reel" tabindex="0" role="region" aria-label="Photos from earlier editions"></div>
+</section>
+
+<section class="events" id="events">
+  <div class="wrap head">
+    <h2>Pick a story to be in</h2>
+    <p>Nine books, one for each art. Open a cover to see the competitions inside.</p>
+    <div class="arrows"><button id="prev" aria-label="Previous books"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next" aria-label="More books"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  </div>
+  <div class="shelf" id="shelf"></div>
+  <div class="wrap head nights-head" id="nights"><h2>Three nights on the main stage</h2><p>The moon fills up. So does the ground. Artists are announced soon.</p></div>
+  <div class="wrap tickets" id="tickets"></div>
+</section>
+
+<section class="stay" id="stay">
+  <div class="bg"></div>
+  <div class="scene"><svg id="hostel" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A hostel at night. A boy sits on the roof with a flower, a girl writes under a tree, and petals drift between them."></svg></div>
+  <div class="copy">
+    <h2>Stay the night</h2>
+    <p>The good parts happen after dark. If you’re coming from another city, ask for a bed on campus and walk back from the main stage.</p>
+    <button class="btn" data-stay>Ask for a room</button>
+  </div>
+  <div class="wrap keys" id="keys">
+    <div class="key"><h3>Who</h3><p>Outstation participants with a college ID</p></div>
+    <div class="key"><h3>Where</h3><p>On campus, subject to availability</p></div>
+    <div class="key tba"><h3>Price</h3><p>To be announced</p></div>
+    <div class="key tba"><h3>Check-in</h3><p>To be announced</p></div>
+  </div>
+</section>
+
+<section class="sponsors" id="sponsors">
+  <div class="bg"></div>
+  <div class="wrap split2">
+    <div class="copy">
+      <h2>Put your name in the story</h2>
+      <p class="lead">Three days, one campus, and a crowd that stays till the lights go out. Every petal is a place for a partner.</p>
+      <ul class="roles" id="roles"></ul>
+      <button class="btn dark" data-sponsor>Become a partner</button>
+    </div>
+    <div class="flower" id="flower"></div>
+  </div>
+  <div class="wrap brochure" id="brochure">
+    <div class="booklet" id="booklet" aria-hidden="true">
+      <div class="pg p3"></div><div class="pg p2"><b>Three<br>nights</b></div><div class="pg p1"><b>Nine<br>arts</b></div>
+      <div class="cov"><img src="assets/brochure-cover.webp" width="900" height="900" alt="" loading="lazy"></div>
+    </div>
+    <div class="copy">
+      <h2>The whole fest, in one brochure</h2>
+      <p>Audience, stages, partner packages and how your brand shows up across the three days.</p>
+      <a class="btn dark" id="brochureBtn" href="#brochure">Download the brochure</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="end">
+  <div class="wrap">
+    <p class="last">The end?</p>
+    <a class="again" href="#top">Never. Start again</a>
+    <img class="biglogo" src="assets/logo-white.webp" width="1800" height="644" alt="Bennett University’s Uphoria 2027. Some Stories Never End." loading="lazy">
+    <div class="cols">
+      <div><h3>Visit</h3><p>Bennett University<br>TechZone II, Greater Noida<br>Uttar Pradesh</p><a id="maps">Get directions</a></div>
+      <div><h3>Explore</h3><a href="#about">About</a><a href="#events">Events</a><a href="#stay">Accommodation</a><a href="#sponsors">Sponsors</a><a href="#brochure">Brochure</a></div>
+      <div><h3>Follow</h3><a id="ig">Instagram</a><a id="li">LinkedIn</a></div>
+      <div><h3>Dates</h3><p>Friday 12 February<br>Saturday 13 February<br>Sunday 14 February 2027</p></div>
+    </div>
+    <p class="fine">© 2027 Uphoria, Bennett University</p>
+  </div>
+</footer>
+
+<dialog id="book" aria-labelledby="bookT"><div class="spread"><div class="left" id="bookArt"></div><div class="right"><h2 id="bookT"></h2><p id="bookL"></p><ul id="bookE"></ul><div class="foot"><button class="btn dark" data-register>Register</button><button class="link" id="bookN">Next book</button></div></div><button class="x" data-close aria-label="Close">×</button></div></dialog>
+<dialog id="note" aria-labelledby="noteT"><div class="slip"><button class="x" data-close aria-label="Close">×</button><h2 id="noteT"></h2><p id="noteP"></p><a class="btn dark" id="noteA" target="_blank" rel="noopener">Follow on Instagram</a></div></dialog>
+
+<script src="content.js"></script>
+<script src="art.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
