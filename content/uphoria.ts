@@ -20,7 +20,7 @@ export const site = {
   stayEmail: '', // accommodation desk email
   instagram: 'https://www.instagram.com/bu_uphoria/',
   linkedin: 'https://www.linkedin.com/school/bennett-university/',
-  // 3D campus walk made by a teammate. The model in the sponsors section comes from it.
+  // 3D campus walk. The model in the sponsors section comes from it.
   campusTour: 'https://bennett-campus-walk.vercel.app/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Bennett+University+Greater+Noida',
 };
@@ -52,7 +52,7 @@ export const books: Book[] = [
         days: [0],
         from: '10:00',
         to: '16:30',
-        venue: 'Melting Pot stage',
+        venue: 'Melting Pot Stage',
       },
       {
         name: 'Nrityakala',
@@ -62,7 +62,7 @@ export const books: Book[] = [
         to: '14:00',
         venue: 'C5 Stage',
       },
-      { name: 'Kala Sangam', about: 'Duet fusion', days: [0], from: '12:00', to: '16:00', venue: 'Melting Pot stage' },
+      { name: 'Kala Sangam', about: 'Duet fusion', days: [0], from: '12:00', to: '16:00', venue: 'Melting Pot Stage' },
       { name: 'Groove Wars', about: 'Western group dance', days: [2], from: '10:00', to: '17:00', venue: 'C5 Stage' },
       {
         name: 'Beat Blitz',
@@ -70,7 +70,7 @@ export const books: Book[] = [
         days: [2],
         from: '10:00',
         to: '17:00',
-        venue: 'Melting Pot stage',
+        venue: 'Melting Pot Stage',
       },
       {
         name: 'Freestyle Frenzy',
@@ -78,7 +78,7 @@ export const books: Book[] = [
         days: [2],
         from: '10:00',
         to: '18:00',
-        venue: 'Basketball court',
+        venue: 'Basketball Court',
       },
     ],
   },
@@ -94,7 +94,7 @@ export const books: Book[] = [
         days: [1],
         from: '09:00',
         to: '17:00',
-        venue: 'Melting Pot sitting area',
+        venue: 'Melting Pot (Sitting Area)',
       },
       { name: 'Abhinay', about: 'Mono act', days: [1], from: '10:00', to: '17:00', venue: '102-N-LH' },
       { name: 'Improvleela', about: 'Improv', days: [1], from: '10:00', to: '16:00', venue: '104-N-LH' },
@@ -106,7 +106,7 @@ export const books: Book[] = [
     line: 'Make an entrance.',
     events: [
       { name: 'Supernova', about: 'Fashion show', days: [1], from: '13:00', to: '19:00', venue: 'German Hangar' },
-      { name: 'Mr & Ms Uphoria', about: 'Talent hunt', days: [1], from: '13:00', to: '18:00', venue: 'C5 Stage' },
+      { name: 'Mr. Ms. Uphoria', about: 'Talent hunt', days: [1], from: '13:00', to: '18:00', venue: 'C5 Stage' },
       { name: 'Cosplay Couture', about: 'Cosplay', days: [2], from: '12:00', to: '17:00', venue: '103-N-LH' },
     ],
   },
@@ -116,8 +116,15 @@ export const books: Book[] = [
     line: 'Bring the line nobody forgets.',
     events: [
       { name: 'Bardic Battles', about: 'English poetry', days: [2], from: '10:00', to: '14:00', venue: '104-N-LH' },
-      { name: 'Mehfil-e-Alfaaz', about: 'Hindi poetry', days: [2], from: '10:00', to: '14:00', venue: '010-N-CC' },
-      { name: 'Just A Minute', about: 'Speak for a minute', days: [2], from: '12:00', to: '17:00', venue: '102-N-LH' },
+      { name: 'Mehfil-E-Alfaaz', about: 'Hindi poetry', days: [2], from: '10:00', to: '14:00', venue: '010-N-CC' },
+      {
+        name: 'JAM (Just a Minute)',
+        about: 'Speak for a minute',
+        days: [2],
+        from: '12:00',
+        to: '17:00',
+        venue: '102-N-LH',
+      },
     ],
   },
   {
@@ -132,7 +139,7 @@ export const books: Book[] = [
         days: [2],
         from: '10:00',
         to: '17:00',
-        venue: 'Melting Pot sitting area',
+        venue: 'Melting Pot (Sitting Area)',
       },
       { name: 'Sketch Sprint', about: 'Sketching', days: [2], from: '12:00', to: '18:00', venue: '102-B-LH' },
       {
@@ -141,7 +148,7 @@ export const books: Book[] = [
         days: [2],
         from: '12:00',
         to: '18:00',
-        venue: 'Melting Pot sitting area',
+        venue: 'Melting Pot (Sitting Area)',
       },
     ],
   },

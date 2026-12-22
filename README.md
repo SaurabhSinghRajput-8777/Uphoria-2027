@@ -24,8 +24,8 @@ https://uphoria-2027.vercel.app, deployed from this folder with `vercel deploy -
 - `components/`: one file for each part of the page.
 - `lib/effects/`: hero shards, silk background, scroll thread and photo reel.
 - `lib/art/`: the custom illustrations (book covers, night tickets, hostel scene).
-- `public/assets/`: logo, the 3D campus model (made lighter from a teammate's campus tour), figures traced from the logo, photos and brochure cover.
+- `public/assets/`: logo, the 3D campus model, figures traced from the logo, photos and brochure cover.
 
 ## Confirm before going public
 
-Fest dates and timings against the final schedule, accommodation rules and price, partner types, artists, and permission for the photos.
+Accommodation rules and price, partner types, artists, and permission for the photos.

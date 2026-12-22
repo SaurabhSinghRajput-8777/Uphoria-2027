@@ -13,10 +13,7 @@ export default function Sponsors() {
         <div className="wrap">
           <div className="copy">
             <h2 className="rv">See the campus before you visit</h2>
-            <p className="rv">
-              Every block, lawn and court, built in 3D by a Bennett student. Drag to turn it, or step inside and walk
-              around.
-            </p>
+            <p className="rv">Every block, lawn and court, in 3D. Drag to turn it, or step inside and walk around.</p>
             <div className="rv">
               <a className="btn dark" href={site.campusTour} target="_blank" rel="noopener">
                 Start the virtual tour
