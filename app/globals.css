@@ -1014,7 +1014,7 @@ footer > * {
 
 /* footer */
 footer {
-  padding: clamp(110px, 14vw, 220px) 0 34px;
+  padding: clamp(110px, 14vw, 220px) 0 0;
 }
 footer .wrap {
   display: grid;
@@ -1038,33 +1038,229 @@ footer .wrap {
 .biglogo {
   width: min(100%, 1060px);
   height: auto;
-  margin: clamp(130px, 13vw, 200px) 0 clamp(60px, 7vw, 100px);
+  margin: clamp(130px, 13vw, 200px) 0 clamp(50px, 5vw, 80px);
 }
-.cols {
+/* the footer shelf: every link is a book. --u is one shelf unit */
+.library {
+  --u: min(1vw, 19px);
+  display: flex;
+  justify-content: center;
+  position: relative;
+  padding-top: calc(var(--u) * 3);
+}
+.library::after,
+.board::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  background: linear-gradient(var(--rose), var(--claret) 30%, var(--plum));
+  box-shadow: 0 22px 40px #25000f99;
+}
+.board::after {
+  display: none;
+}
+.board {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.22);
+  padding-left: calc(var(--u) * 0.22);
+}
+.spine {
+  flex: none;
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  color: var(--ink);
+  text-decoration: none;
+}
+.library .body {
+  display: flex;
+  position: relative;
   width: 100%;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr 1.1fr;
-  gap: 34px;
-  text-align: left;
+  height: 100%;
+  background: linear-gradient(90deg, #25000f66, #25000f00 14%, #ffffff2e 30%, #ffffff00 52%, #25000f4d), var(--bg);
+  border-radius: 5px 5px 2px 2px;
+  transition: transform 0.6s var(--out);
 }
-.cols h3 {
-  margin-bottom: 10px;
+.spine .body {
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--u) * 2.2) 0 calc(var(--u) * 2);
 }
-.cols a {
+/* the two raised bands of a bound book */
+.spine .body::before,
+.spine .body::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 0.9) 0 auto;
+  height: 5px;
+  border-block: 1.5px solid;
+  opacity: 0.75;
+}
+.spine .body::after {
+  inset: auto 0 calc(var(--u) * 0.9);
+}
+.spine svg {
+  width: calc(var(--u) * 3.3);
+  height: calc(var(--u) * 3.3);
+  fill: currentColor;
+  transition: transform 0.9s var(--out);
+}
+.spine b {
+  writing-mode: vertical-rl;
+  font: 400 calc(var(--u) * 3.5) / 1 var(--serif);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.spine:active .body {
+  transform: translateY(calc(var(--u) * -1.6));
+}
+.blank {
+  --w: 5.6;
+  --h: 27.5;
+  --ink: #fff;
+}
+.blank .body {
+  background: none;
+  justify-content: center;
+  border: 2px dashed #ffffffb3;
+  border-bottom: 0;
+}
+.blank .body::before,
+.blank .body::after {
+  display: none;
+}
+.blank b {
+  font-style: italic;
+}
+
+/* the three days, one on top of the other */
+.pile {
+  flex: none;
+  position: relative;
+  width: calc(var(--u) * 19);
+  margin-inline: calc(var(--u) * 0.8);
+}
+.pile button {
   display: block;
-  width: fit-content;
-  padding: 5px 0;
+  position: relative;
+  width: 94%;
+  height: calc(var(--u) * 5.2);
+  text-align: left;
+  --bg: var(--red);
+  --ink: #fff;
+  color: var(--ink);
+}
+.pile button:nth-of-type(2) {
+  --bg: var(--light);
+  --ink: var(--base);
+  width: 100%;
+}
+.pile button:nth-of-type(3) {
+  --bg: var(--claret);
+  width: 97%;
+  margin-left: 1%;
+}
+.pile .body {
+  align-items: center;
+  gap: calc(var(--u) * 1.1);
+  padding: 0 calc(var(--u) * 1.6);
+  background: linear-gradient(#ffffff2e, #ffffff00 35%, #25000f4d), var(--bg);
+  border-radius: 3px 6px 6px 3px;
+  box-shadow: inset 0 -1px #25000f66;
+}
+.pile b {
+  font: 400 calc(var(--u) * 4.4) / 1 var(--serif);
+  letter-spacing: -0.03em;
+}
+.pile .body span {
+  font: 400 calc(var(--u) * 2.1) / 1.05 var(--serif);
+}
+.pile i {
+  display: block;
+  font: 500 max(12px, calc(var(--u) * 0.98)) / 1.3 var(--sans);
+}
+.boy,
+.girl {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+}
+.boy {
+  z-index: 1;
+  width: calc(var(--u) * 10);
+  left: calc(var(--u) * 9.4);
+  bottom: calc(var(--u) * 11.4);
+}
+.girl {
+  position: static;
+  flex: none;
+  width: calc(var(--u) * 10.5);
+  margin-left: calc(var(--u) * -1.6);
+}
+
+@media (hover: hover) {
+  .spine:hover .body {
+    transform: translateY(calc(var(--u) * -2.6)) rotate(-2deg);
+  }
+  .spine:hover svg {
+    transform: rotate(-14deg) scale(1.16);
+  }
+  /* the neighbours lean into the gap */
+  .spine:hover + .spine .body {
+    transform: rotate(-1.4deg);
+    transform-origin: 0 100%;
+  }
+  .pile button:hover .body {
+    transform: translateX(calc(var(--u) * 1.4));
+  }
+}
+.library :focus-visible {
+  outline-offset: 4px;
+}
+
+/* the books arrive one after the other */
+.anim .library.rv {
+  opacity: 1;
+  transform: none;
+}
+.anim .library .spine,
+.anim .library .pile button,
+.anim .library .boy,
+.anim .library .girl {
+  transition:
+    translate 0.9s var(--out),
+    opacity 0.5s;
+  transition-delay: calc(var(--i, 11) * 55ms);
+}
+.anim .library:not(.in) .spine,
+.anim .library:not(.in) .pile button {
+  translate: 0 -90px;
+  opacity: 0;
+}
+.anim .library:not(.in) :is(.boy, .girl) {
+  opacity: 0;
+}
+
+.imprint {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 30px;
+  padding: 44px var(--pad) 26px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.imprint a {
   text-underline-offset: 4px;
   text-decoration-color: #ffffff80;
 }
-.cols a:hover {
-  text-decoration-color: var(--light);
+.imprint a:hover {
   color: var(--light);
-}
-.fine {
-  margin-top: 60px;
-  font-size: 15px;
-  color: var(--soft);
 }
 
 /* dialogs */
@@ -1386,8 +1582,60 @@ dialog[open] {
     width: 78%;
     margin: 0 auto;
   }
-  .cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* two shelves on a phone */
+  .library {
+    --u: 1.94vw;
+    flex-direction: column;
+    gap: 66px;
+  }
+  .library::after {
+    display: none;
+  }
+  .board {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+  .board::after {
+    display: block;
+    height: 12px;
+  }
+  .board:first-child {
+    --u: 2.12vw;
+  }
+  .spine .body {
+    padding-bottom: calc(var(--u) * 3);
+  }
+  .board + .board {
+    padding-top: calc(var(--u) * 11);
+  }
+  .board + .board .spine {
+    width: calc(var(--u) * 6);
+    height: calc(var(--h) * var(--u) * 0.86);
+  }
+  .pile {
+    width: calc(var(--u) * 21);
+    margin-inline: 0 calc(var(--u) * 0.6);
+  }
+  .pile button {
+    height: calc(var(--u) * 6.4);
+  }
+  .pile b {
+    font-size: calc(var(--u) * 5);
+  }
+  .pile .body span {
+    font-size: calc(var(--u) * 2.6);
+  }
+  .boy {
+    left: calc(var(--u) * 10.6);
+    bottom: calc(var(--u) * 15);
+  }
+  .girl {
+    display: none;
+  }
+  .imprint {
+    flex-direction: column;
+    padding-top: 40px;
   }
   .spread {
     grid-template-columns: minmax(0, 1fr);
@@ -1470,9 +1718,6 @@ dialog[open] {
   font: 400 clamp(150px, 19vw, 260px) / 0.8 var(--serif);
   letter-spacing: -0.05em;
   margin-bottom: 0.14em;
-}
-footer .cols p span {
-  display: block;
 }
 
 /* the campus model */

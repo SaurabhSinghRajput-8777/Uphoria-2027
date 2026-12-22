@@ -1,5 +1,6 @@
 import Image from 'next/image';
-import { days, site } from '@/content/uphoria';
+import { site } from '@/content/uphoria';
+import Library from './Library';
 
 export default function Footer() {
   return (
@@ -18,49 +19,13 @@ export default function Footer() {
           sizes="(max-width: 1100px) 92vw, 1060px"
           alt="Bennett University’s Uphoria 2027. Some Stories Never End."
         />
-        <div className="cols rv">
-          <div>
-            <h3>Visit</h3>
-            <p>
-              Bennett University
-              <br />
-              TechZone II, Greater Noida
-              <br />
-              Uttar Pradesh
-            </p>
-            <a href={site.maps} target="_blank" rel="noopener">
-              Get directions
-            </a>
-          </div>
-          <div>
-            <h3>Explore</h3>
-            <a href="#about">About</a>
-            <a href="#events">Events</a>
-            <a href="#stay">Accommodation</a>
-            <a href="#sponsors">Sponsors</a>
-            <a href="#brochure">Brochure</a>
-          </div>
-          <div>
-            <h3>Follow</h3>
-            <a href={site.instagram} target="_blank" rel="noopener">
-              Instagram
-            </a>
-            <a href={site.linkedin} target="_blank" rel="noopener">
-              LinkedIn
-            </a>
-          </div>
-          <div>
-            <h3>Dates</h3>
-            <p>
-              {days.map((d) => (
-                <span key={d.date}>
-                  {d.day} {d.date} February 2027
-                </span>
-              ))}
-            </p>
-          </div>
-        </div>
-        <p className="fine">© 2027 Uphoria, Bennett University</p>
+      </div>
+      <Library />
+      <div className="imprint">
+        <a href={site.maps} target="_blank" rel="noopener">
+          Bennett University, TechZone II, Greater Noida, Uttar Pradesh
+        </a>
+        <p>© 2027 Uphoria, Bennett University</p>
       </div>
     </footer>
   );
