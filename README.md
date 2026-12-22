@@ -13,6 +13,10 @@ npm run dev
 
 Then open http://localhost:3000. For a production build, use `npm run build` and `npm start`.
 
+## Live site
+
+https://uphoria-2027.vercel.app, deployed from this folder with `vercel deploy --prod`.
+
 ## Where things are
 
 - `content/uphoria.ts`: events, nights, photos, partner types and links. Set `registerUrl`, `brochureUrl`, `sponsorEmail` and `stayEmail` here. While they are empty, the page says "coming soon".
