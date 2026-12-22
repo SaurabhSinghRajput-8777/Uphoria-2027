@@ -5,7 +5,6 @@ import { dressCampus } from './decor';
 import { STOPS } from './stops';
 
 const BYTES = 2_020_000; // both model files, for the loading bar
-const EYES = 1.65;
 
 export type Tour = Awaited<ReturnType<typeof startTour>>;
 type Events = { onProgress: (share: number) => void; onArrive: (stop: number) => void };
@@ -83,10 +82,6 @@ export async function startTour(canvas: HTMLCanvasElement, signal: AbortSignal, 
   const look = v3(STOPS[0].look);
   let turn = 0; // how far the visitor has looked away from the planned view
   let nod = 0;
-  let walking = false;
-  const me = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, step: 0 };
-  const keys = new Set<string>();
-  const stick = { x: 0, y: 0 };
 
   const arrive = () => {
     leg = null;
@@ -101,8 +96,8 @@ export async function startTour(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const end = eyeAt(next);
     const start = camera.position.clone();
     let via: THREE.Vector3[] = [];
-    if (forward && !walking) via = (STOPS[next].via ?? []).map(v3);
-    else if (back && !walking) via = (STOPS[stop].via ?? []).map(v3).reverse();
+    if (forward) via = (STOPS[next].via ?? []).map(v3);
+    else if (back) via = (STOPS[stop].via ?? []).map(v3).reverse();
     else {
       // not neighbours: rise over the roofs and come down
       const high = Math.min(90, 30 + start.distanceTo(end) * 0.18);
@@ -111,25 +106,12 @@ export async function startTour(canvas: HTMLCanvasElement, signal: AbortSignal, 
     const ahead = new THREE.Vector3();
     camera.getWorldDirection(ahead);
     const look0 = start.clone().addScaledVector(ahead, 40);
-    walking = false;
     stop = next;
     turn = nod = 0;
     if (still) return arrive();
     const path = new THREE.CatmullRomCurve3([start, ...via, end], false, 'centripetal');
     const long = Math.min(11, Math.max(3.5, path.getLength() / 24));
     leg = { path, from: start, to: v3(STOPS[next].look), look0, long, at: 0 };
-  };
-  const walk = () => {
-    const s = STOPS[stop];
-    me.x = s.feet[0];
-    me.z = s.feet[1];
-    me.y = ground.height(me.x, me.z) ?? 0;
-    const [x, z] = s.face ?? [s.look[0], s.look[2]];
-    me.yaw = Math.atan2(me.x - x, me.z - z);
-    me.pitch = 0.06;
-    me.speed = 0;
-    leg = null;
-    walking = true;
   };
 
   /* ---------- input ---------- */
@@ -145,52 +127,18 @@ export async function startTour(canvas: HTMLCanvasElement, signal: AbortSignal, 
       const dy = (e.clientY - grab.y) * k;
       grab.x = e.clientX;
       grab.y = e.clientY;
-      if (walking) {
-        me.yaw += dx;
-        me.pitch = Math.max(-1.1, Math.min(1.2, me.pitch + dy));
-      } else {
-        turn += dx;
-        nod = Math.max(-0.7, Math.min(0.9, nod + dy));
-      }
+      turn += dx;
+nod = Math.max(-0.7, Math.min(0.9, nod + dy));
     }, { signal }); // prettier-ignore
   const drop = () => (grab = null);
   canvas.addEventListener('pointerup', drop, { signal });
   canvas.addEventListener('pointercancel', drop, { signal });
-  addEventListener('keydown', (e) => {
-      if (!walking || e.ctrlKey || e.metaKey || e.altKey) return;
-      keys.add(e.code);
-      if (/^Arrow|^Space/.test(e.code) && !(e.target as Element).closest?.('button, a')) e.preventDefault();
-    }, { signal }); // prettier-ignore
-  addEventListener('keyup', (e) => keys.delete(e.code), { signal });
-  addEventListener('blur', () => keys.clear(), { signal });
 
   /* ---------- every frame ---------- */
   const dir = new THREE.Vector3();
   const aim = new THREE.Vector3();
   const lit = new THREE.Vector3(1e6, 0, 0);
   const step = (dt: number, now: number) => {
-    if (walking) {
-      const on = (...c: string[]) => (c.some((k) => keys.has(k)) ? 1 : 0);
-      const fw = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - stick.y;
-      const st = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + stick.x;
-      const push = Math.min(1, Math.hypot(fw, st));
-      me.speed += (push * (on('ShiftLeft', 'ShiftRight') || push > 0.95 && small ? 9 : 4.6) - me.speed) * Math.min(1, dt * 8); // prettier-ignore
-      if (push > 0.05) {
-        const a = me.yaw - Math.atan2(st, fw);
-        const d = me.speed * dt;
-        const nx = me.x - Math.sin(a) * d;
-        const nz = me.z - Math.cos(a) * d;
-        // slide along walls
-        if (ground.free(nx, nz, me.y)) [me.x, me.z] = [nx, nz];
-        else if (ground.free(nx, me.z, me.y)) me.x = nx;
-        else if (ground.free(me.x, nz, me.y)) me.z = nz;
-        me.step += d;
-      }
-      me.y += ((ground.height(me.x, me.z) ?? me.y) - me.y) * Math.min(1, dt * 10);
-      camera.position.set(me.x, me.y + EYES + (still ? 0 : Math.sin(me.step * 2.1) * 0.035), me.z);
-      camera.rotation.set(me.pitch, me.yaw, 0);
-      return;
-    }
     if (leg) {
       leg.at = Math.min(1, leg.at + dt / leg.long);
       const t = smooth(leg.at);
@@ -279,5 +227,5 @@ export async function startTour(canvas: HTMLCanvasElement, signal: AbortSignal, 
     renderer.dispose();
   });
 
-  return { go, walk, stick, info: () => ({ ...renderer.info.render, sharp, at: camera.position.toArray(), me: { ...me } }) }; // prettier-ignore
+  return { go };
 }

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Tour as Engine } from '@/lib/tour/engine';
 import { STOPS } from '@/lib/tour/stops';
 
-type Mode = 'loading' | 'intro' | 'guided' | 'walking' | 'failed';
+type Mode = 'loading' | 'intro' | 'guided' | 'failed';
 
 export default function Tour() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -41,11 +41,6 @@ export default function Tour() {
     setMoving(true);
     engine.current?.go(next);
   };
-  const walk = () => {
-    setMoving(false);
-    setMode('walking');
-    engine.current?.walk();
-  };
 
   useEffect(() => {
     if (mode !== 'guided') return;
@@ -67,11 +62,6 @@ export default function Tour() {
           <Image src="/assets/wordmark.svg" width={118} height={40} alt="Uphoria 2027" loading="eager" />
           <span>Back to site</span>
         </Link>
-        {(mode === 'guided' || mode === 'walking') && (
-          <button className="switch" onClick={() => (mode === 'walking' ? go(stop) : walk())}>
-            {mode === 'walking' ? 'Guide me' : 'Walk on my own'}
-          </button>
-        )}
       </header>
 
       {(mode === 'loading' || mode === 'intro') && (
@@ -101,9 +91,6 @@ export default function Tour() {
                   }}
                 >
                   Start the tour
-                </button>
-                <button className="link" onClick={walk}>
-                  Walk on my own
                 </button>
               </div>
             )}
@@ -171,16 +158,6 @@ export default function Tour() {
           )}
         </nav>
       )}
-
-      {mode === 'walking' && (
-        <>
-          <p className="howto">
-            <span className="by-keys">W A S D or arrow keys to walk, Shift to run, drag to look around</span>
-            <span className="by-touch">Left circle to walk, drag anywhere else to look around</span>
-          </p>
-          <Stick onMove={(x, y) => engine.current && Object.assign(engine.current.stick, { x, y })} />
-        </>
-      )}
     </main>
   );
 }
@@ -190,33 +167,3 @@ const Arrow = ({ back }: { back?: boolean }) => (
     <path d={back ? 'M12 4 6 10l6 6' : 'm8 4 6 6-6 6'} strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
-/** A thumb stick for touch screens. */
-function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
-  const knob = useRef<HTMLElement>(null);
-  const set = (x: number, y: number) => {
-    const far = Math.max(1, Math.hypot(x, y));
-    knob.current!.style.transform = `translate(${(x / far) * 38}px, ${(y / far) * 38}px)`;
-    onMove(x / far, y / far);
-  };
-  const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    set((e.clientX - r.left - r.width / 2) / 46, (e.clientY - r.top - r.height / 2) / 46);
-  };
-  return (
-    <div
-      className="stick"
-      aria-hidden="true"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        move(e);
-      }}
-      onPointerMove={move}
-      onPointerUp={() => set(0, 0)}
-      onPointerCancel={() => set(0, 0)}
-    >
-      <i ref={knob} />
-    </div>
-  );
-}

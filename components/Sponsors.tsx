@@ -14,7 +14,9 @@ export default function Sponsors() {
         <div className="wrap">
           <div className="copy">
             <h2 className="rv">See the campus before you visit</h2>
-            <p className="rv">Every block, lawn and court, in 3D. Drag to turn it, or step inside and walk around.</p>
+            <p className="rv">
+              Every block, lawn and court, in 3D. Drag to turn it, or take the tour and see it dressed for the fest.
+            </p>
             <div className="rv">
               <Link className="btn dark" href="/tour">
                 Start the virtual tour

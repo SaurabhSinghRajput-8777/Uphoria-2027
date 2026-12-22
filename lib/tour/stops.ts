@@ -10,8 +10,6 @@ export type Stop = {
   look: Point;
   via?: Point[]; // the way here from the stop before
   narrow?: Point; // where to stand instead on an upright phone screen
-  feet: [x: number, z: number]; // where a walk begins
-  face?: [x: number, z: number]; // what a walk begins by looking at, if not the same thing
 };
 
 const all = books.flatMap((b) => b.events);
@@ -27,8 +25,6 @@ export const STOPS: Stop[] = [
     eye: [-40, 3.4, 109],
     look: [0, 8.5, 113.5],
     narrow: [-54, 3.6, 110],
-    feet: [30, 112],
-    face: [76, 113],
   },
   {
     id: 'blocks',
@@ -41,7 +37,6 @@ export const STOPS: Stop[] = [
     ],
     eye: [66, 3.2, 84],
     look: [110, 5, 84],
-    feet: [72, 86],
   },
   {
     id: 'plaza',
@@ -55,7 +50,6 @@ export const STOPS: Stop[] = [
     ],
     eye: [277, 3, 110],
     look: [300, 7.4, 113.8],
-    feet: [272, 108],
   },
   {
     id: 'food',
@@ -72,7 +66,6 @@ export const STOPS: Stop[] = [
     ],
     eye: [327.6, 3.6, -36],
     look: [337, 3.2, -72],
-    feet: [326, -36],
   },
   {
     id: 'c5',
@@ -86,7 +79,6 @@ export const STOPS: Stop[] = [
     ],
     eye: [421, 3.4, 86],
     look: [419.5, 5, 45],
-    feet: [420, 78],
   },
   {
     id: 'partners',
@@ -96,22 +88,22 @@ export const STOPS: Stop[] = [
     via: [[424, 9, 110]],
     eye: [421, 3.6, 132],
     look: [420, 6, 170],
-    feet: [421, 134],
   },
   {
     id: 'main',
     title: 'Main stage',
-    text: 'Three nights by the German Hangar. The last story of the day is told here.',
+    text: 'Three nights inside the German Hangar. Walk in through the main door and the stage is straight ahead.',
     events: [...at(/^German/), ...new Set(days.flatMap((d) => d.night.map((n) => n.name)))],
     via: [
       [420, 34, 126],
       [384, 62, 128],
-      [290, 76, 160],
-      [150, 60, 160],
-      [44, 30, 138],
+      [300, 52, 122],
+      [232, 18, 112],
+      [203, 4.4, 113],
+      [183, 2.7, 113.3],
+      [160, 3.2, 113.3],
     ],
-    eye: [27, 3.8, 111],
-    look: [72, 9.5, 113],
-    feet: [40, 111],
+    eye: [125, 3.7, 113.2],
+    look: [97, 4.1, 113],
   },
 ];

@@ -213,7 +213,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
   const person = (x: number, z: number, faceX: number, faceZ: number, up = false, lift = 0) => {
     const y = ground.height(x, z);
     if (y === null) return;
-    ground.block(x, z, 0.35); // nobody walks through anybody
+    ground.block(x, z, 0.35);
     const s = 0.92 + rnd() * 0.14;
     const e = new THREE.Euler(0, Math.atan2(faceX - x, faceZ - z) + (rnd() - 0.5) * 0.5, 0);
     people[up ? 1 : 0].get('x')!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + lift, z), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(s, s, s))); // prettier-ignore
@@ -244,7 +244,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
   };
 
   /* ---------- beams of light ---------- */
-  const beams: { o: THREE.Object3D; a: number; base: number }[] = [];
+  const beams: { o: THREE.Object3D; a: number; base: number; lean: number }[] = [];
   const beamShape = new THREE.CylinderGeometry(0.15, 2.6, 34, 20, 1, true);
   beamShape.translate(0, -17, 0);
   beamShape.rotateX(Math.PI);
@@ -261,12 +261,12 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
         'uniform vec3 c; varying float h; varying vec3 n; varying vec3 e; void main(){ float soft = pow(abs(dot(normalize(n), normalize(e))), 1.6); gl_FragColor = vec4(c * soft * pow(1. - h, 1.7) * .5, 1.); }',
     });
   const beamColors = [beamPaint(EMBER), beamPaint(LIGHT), beamPaint('#c71c2c')];
-  const beam = (x: number, y: number, z: number, base: number, scale = 1) => {
+  const beam = (x: number, y: number, z: number, base: number, scale = 1, lean = 0) => {
     const o = new THREE.Mesh(beamShape, beamColors[beams.length % 3]);
     o.position.set(x, y, z);
     o.scale.setScalar(scale);
     scene.add(o);
-    beams.push({ o, a: rnd() * 6, base });
+    beams.push({ o, a: rnd() * 6, base, lean });
   };
 
   /* ---------- Gate 1: the logo above the road ---------- */
@@ -495,7 +495,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     mesh(arch(16.8, 9.2, 1, 1), lit(LIGHT), 0, f, -3.6, 0, s);
     const back = mesh(new THREE.PlaneGeometry(17, 9), screenPaint(17, 9), 0, f + 4.5, -3.9, 0, s);
     back.renderOrder = 1;
-    mesh(box(27, 13, 0.3), plum, 0, 6.2, -4.3, 0, s);
+    mesh(floor ? box(20, 10, 0.3) : box(27, 13, 0.3), plum, 0, floor ? 5 : 6.2, -4.3, 0, s);
     s.updateMatrixWorld();
     const spot = (a: number, b: number, c: number) => new THREE.Vector3(a, b, c).applyMatrix4(s.matrixWorld);
     // bulbs along the outer arch
@@ -575,35 +575,130 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     huddle(420, 168.6, 4, 0.9);
   }
 
-  /* ---------- main stage, in front of the German Hangar ---------- */
+  /* ---------- the German Hangar, with the main stage inside, facing the main door ---------- */
   {
-    const [x, z] = [76, 113];
-    stage(x, 0, z, -Math.PI / 2, 1.22, true);
+    const [west, east, z] = [89.5, 180.6, 113];
+    const [half, eave, ridge] = [14.7, 4.15, 8.7];
+    const folds = ['#730320', '#8f0b21'].map((c) => lit(c, { side: THREE.DoubleSide }));
+
+    // cloth hung from the ridge to the walls, one length for every bay
+    const bays = 18;
+    const wide = (east - west) / bays;
     for (const s of [-1, 1]) {
-      const name = words('Your brand here', 256, 1024, '#ffffff', '#a40733');
-      const c = name.image.getContext('2d') as CanvasRenderingContext2D;
-      c.fillStyle = '#a40733';
-      c.fillRect(0, 0, 256, 1024);
-      c.save();
-      c.translate(128, 512);
-      c.rotate(-Math.PI / 2);
-      c.fillStyle = '#fff';
-      c.font = c.font.replace(/\d+px/, '132px');
-      c.fillText('Your brand here', 0, 8);
-      c.restore();
-      name.needsUpdate = true;
-      mesh(box(1, 12.6, 3.4), plum, x, 6.3, z + s * 20.2);
-      mesh(new THREE.PlaneGeometry(2.9, 11.6), picture(name), x - 0.55, 6.4, z + s * 20.2, -Math.PI / 2);
-      pole(x - 1, z + s * 24, 15);
-      for (let j = 0; j < 3; j++) beam(x - 1, 14.5 - j * 2.2, z + s * 24, s * (0.5 - j * 0.18), 1.15);
-      beam(x + 1, 16, z + s * 8, s * 0.3, 1.25);
-      ground.block(x, z + s * 20.2, 2);
-      strand([x - 1, 14.6, z + s * 24], [32, 7, z + s * 27], 3, true);
-      pole(32, z + s * 27, 7.2);
-      [0, 1, 2, 3].forEach((i) => flagpole(34 + i * 9, z + s * 29.5, i + (s > 0 ? 4 : 0), -Math.PI / 2));
+      const g = new THREE.PlaneGeometry(wide, 1, 6, 12);
+      const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const across = p.getX(k) / wide + 0.5;
+        const down = 0.5 - p.getY(k);
+        const sag = 4 * down * (1 - down) * 0.42 + 4 * across * (1 - across) * 0.3;
+        p.setXYZ(k, p.getX(k), ridge - (ridge - eave) * down - sag, s * half * down);
+      }
+      g.computeVertexNormals();
+      for (let b = 0; b < bays; b++) mesh(g, folds[b % 2], west + (b + 0.5) * wide, 0, z);
+      // pleated walls
+      const wall = new THREE.PlaneGeometry(east - west, eave, 260, 1);
+      const w = wall.attributes.position;
+      for (let k = 0; k < w.count; k++) w.setZ(k, Math.sin(w.getX(k) * 4.4) * 0.12);
+      wall.computeVertexNormals();
+      mesh(wall, lit('#51011f', { side: THREE.DoubleSide }), (west + east) / 2, eave / 2, z + s * half);
     }
-    for (let dz = -15; dz <= 15; dz += 5) ground.block(x, z + dz, 5.5);
-    audience(39, 64, 92, 134, [x, z], small ? 2 : 1.55, (a, b) => Math.abs(b - 111.4) < 1.6 || (a < 42 && Math.abs(b - 111.4) < 5)); // prettier-ignore
+    const gable = (door: boolean) => {
+      const s = new THREE.Shape();
+      s.moveTo(-half, 0);
+      s.lineTo(half, 0);
+      s.lineTo(half, eave);
+      s.lineTo(0, ridge);
+      s.lineTo(-half, eave);
+      if (door) {
+        const hole = new THREE.Path();
+        hole.moveTo(-2.05, 0.02);
+        hole.lineTo(-2.05, 4.1);
+        hole.lineTo(2.6, 4.1);
+        hole.lineTo(2.6, 0.02);
+        s.holes.push(hole);
+      }
+      return new THREE.ShapeGeometry(s);
+    };
+    const drape = lit('#40011e', { side: THREE.DoubleSide });
+    mesh(gable(false), drape, west, 0, z, Math.PI / 2);
+    mesh(gable(true), drape, east, 0, z, -Math.PI / 2);
+
+    // the stage, at the far end from the door
+    const x = 95.5;
+    stage(x, 0, z, Math.PI / 2, 0.58, true);
+    for (const s of [-1, 1]) {
+      const name = words('Your brand here', 512, 768, '#a40733', '#a40733');
+      const c = name.image.getContext('2d') as CanvasRenderingContext2D;
+      c.fillStyle = '#fff';
+      c.font = c.font.replace(/\d+px/, '148px');
+      ['Your', 'brand', 'here'].forEach((t, k) => c.fillText(t, 256, 232 + k * 152));
+      name.needsUpdate = true;
+      mesh(box(0.4, 4.4, 3.1), plum, x + 1.6, 2.3, z + s * 10.6);
+      mesh(new THREE.PlaneGeometry(2.8, 4.1), picture(name), x + 1.82, 2.35, z + s * 10.6, Math.PI / 2);
+      ground.block(x + 1.6, z + s * 10.6, 1.8);
+      // cloth banners down both walls
+      for (let k = 0; k < 6; k++) {
+        const b = mesh(bannerShape, cloth[(k + (s > 0 ? 6 : 0)) % cloth.length], 112 + k * 11.5, 2.75, z + s * (half - 0.5), s > 0 ? Math.PI : 0); // prettier-ignore
+        b.scale.setScalar(0.66);
+      }
+    }
+    for (let dz = -8; dz <= 8; dz += 4) ground.block(x + 1, z + dz, 4.6);
+
+    // two bars of moving lights over the crowd
+    for (const [bar, high] of [
+      [104, 7.7],
+      [116, 7.9],
+    ]) {
+      // prettier-ignore
+      mesh(box(0.3, 0.3, 11), claret, bar, high - 1.4, z);
+      for (let k = -2; k <= 2; k++) {
+        beam(bar, high - 1.6, z + k * 2.4, Math.PI + k * 0.12, 0.2, bar < 110 ? 0.5 : -0.45);
+        bulb(bar, high - 1.62, z + k * 2.4, 2.6);
+      }
+    }
+    // lights strung wall to wall, high enough to keep the stage clear
+    for (let k = 0; k < 8; k++) {
+      const u = 121 + k * 7.6;
+      for (const s of [-1, 1]) strand([u, eave - 0.2, z + s * (half - 0.4)], [u, ridge - 0.9, z], 0.35, k % 2 === 0);
+      pool(u, z - 8, 9, LIGHT, 0.24);
+      pool(u, z + 8, 9, LIGHT, 0.24);
+    }
+    audience(107, 150, z - 12.6, z + 12.6, [x, z], small ? 1.9 : 1.5, (a, b) => Math.abs(b - z - 0.3) < 1.7 || (a > 143 && Math.abs(b - z) < 6)); // prettier-ignore
+
+    // the main door
+    const front = 181.6;
+    const sign = mesh(new THREE.PlaneGeometry(8.4, 8.4 * (644 / 1800)), picture(mark, { transparent: true }), front + 0.12, 6.05, z, Math.PI / 2); // prettier-ignore
+    sign.renderOrder = 2;
+    const face = new THREE.Shape();
+    face.moveTo(-half - 0.3, 4.3);
+    face.lineTo(half + 0.3, 4.3);
+    face.lineTo(0, 9);
+    mesh(new THREE.ShapeGeometry(face), claret, front, 0, z, Math.PI / 2);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k <= 16; k++) bulb(front + 0.15, 4.35 + (k / 16) * 4.6, z + s * (half + 0.2) * (1 - k / 16), 1.4);
+      for (let k = 0; k < 5; k++) bulb(front + 0.15, 0.5 + k * 0.85, z + 0.3 + s * 2.7, 1.4);
+      const b = mesh(bannerShape, cloth[s > 0 ? 1 : 2], front + 0.25, 2.3, z + s * 6, Math.PI / 2);
+      b.scale.setScalar(0.95);
+      mesh(box(0.5, 4.2, 0.5), red, front, 2.1, z + 0.3 + s * 2.7);
+      beam(front - 4, 8, z + s * 13, s * 0.25, 1);
+      beam(west + 4, 8, z + s * 13, s * 0.25, 1);
+      pool(front + 4, z + s * 5, 14, GLOW, 0.6);
+    }
+    for (let k = 0; k <= 5; k++) bulb(front + 0.15, 4.3, z + 0.3 - 2.5 + k, 1.4);
+    huddle(199, 109, 4, 1.1);
+    huddle(201, 118, 3);
+  }
+
+  /* ---------- the lawn inside Gate 1 ---------- */
+  for (let i = 0; i < 6; i++) {
+    const x = 32 + i * 9.5;
+    flagpole(x, 99, i, -Math.PI / 2);
+    flagpole(x, 127, i + 3, -Math.PI / 2);
+    pole(x, 113, 8.5);
+    strand([x, 6.4, 99], [x, 8.3, 113], 1.2, true);
+    strand([x, 8.3, 113], [x, 6.4, 127], 1.2, true);
+    if (i) strand([x - 9.5, 8.3, 113], [x, 8.3, 113], 1.1);
+    huddle(x + 4, 105 + (i % 3) * 7, 3 + (i % 3), 1);
   }
 
   /* ---------- a few bright windows of life elsewhere ---------- */
@@ -754,7 +849,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
       (drift.material as THREE.ShaderMaterial).uniforms.eye.value.copy(eye);
       for (const b of beams) {
         b.o.rotation.x = b.base + Math.sin(now * 0.5 + b.a) * 0.32;
-        b.o.rotation.z = Math.sin(now * 0.37 + b.a * 2) * 0.28;
+        b.o.rotation.z = b.lean + Math.sin(now * 0.37 + b.a * 2) * 0.28;
       }
       for (const { o, k } of loose) {
         const t = (now * 0.045 + k / 26) % 1;

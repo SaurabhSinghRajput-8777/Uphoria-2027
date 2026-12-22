@@ -47,18 +47,6 @@
   width: 100px;
   height: auto;
 }
-.tour .switch {
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 44px;
-  background: var(--base);
-  font-weight: 600;
-  font-size: 15px;
-  transition: background 0.3s;
-}
-.tour .switch:hover {
-  background: var(--red);
-}
 
 /* before the tour starts */
 .tour .open {
@@ -208,67 +196,6 @@
   margin-left: 14px;
 }
 
-/* walking */
-.tour .howto {
-  position: absolute;
-  z-index: 2;
-  bottom: 28px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 36px);
-  padding: 10px 20px;
-  border-radius: 40px;
-  background: var(--base);
-  font-size: 15px;
-  text-align: center;
-  pointer-events: none;
-  animation: leave 0.8s 9s forwards;
-}
-@keyframes leave {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-.tour .by-touch,
-.tour .stick {
-  display: none;
-}
-.tour .stick {
-  position: absolute;
-  z-index: 3;
-  left: 26px;
-  bottom: max(34px, env(safe-area-inset-bottom));
-  width: 124px;
-  height: 124px;
-  border-radius: 50%;
-  border: 2px solid #ffffff90;
-  background: #40011e80;
-  place-items: center;
-  touch-action: none;
-}
-.tour .stick i {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #fff;
-}
-@media (pointer: coarse) {
-  .tour .stick {
-    display: grid;
-  }
-  .tour .by-touch {
-    display: inline;
-  }
-  .tour .by-keys {
-    display: none;
-  }
-  .tour .howto {
-    bottom: auto;
-    top: 84px;
-  }
-}
 @media (max-width: 860px) {
   .tour .back {
     gap: 10px;
@@ -276,10 +203,6 @@
   }
   .tour .back img {
     width: 84px;
-  }
-  .tour .switch {
-    padding: 0 16px;
-    font-size: 14px;
   }
   .tour .open {
     background: linear-gradient(#40011e00 10%, #40011ed0 45%, #25000f);

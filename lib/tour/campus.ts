@@ -259,22 +259,7 @@ export async function loadGround(onBytes: (n: number) => void, signal: AbortSign
   };
   return {
     height,
-    /** Can someone standing at height y stand here? */
-    free(x: number, z: number, y: number) {
-      for (const [dx, dz] of [
-        [0, 0],
-        [0.4, 0],
-        [-0.4, 0],
-        [0, 0.4],
-        [0, -0.4],
-      ]) {
-        // prettier-ignore
-        const h = height(x + dx, z + dz);
-        if (h === null || h - y > 0.55) return false;
-      }
-      return true;
-    },
-    /** Marks a circle as a wall, for decor. */
+    /** Marks a circle as taken, so people do not stand inside decor or each other. */
     block(x: number, z: number, r: number) {
       for (let a = x - r; a <= x + r; a += 0.5)
         for (let b = z - r; b <= z + r; b += 0.5) {
