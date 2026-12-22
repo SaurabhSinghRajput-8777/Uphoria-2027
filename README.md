@@ -23,6 +23,7 @@ https://uphoria-2027.vercel.app, deployed from this folder with `vercel deploy -
 - `app/`: the page, metadata, fonts and `globals.css` (colours sampled from the logo artwork).
 - `components/`: one file for each part of the page.
 - `lib/effects/`: hero shards, silk background, scroll thread and photo reel.
+- `app/tour/` and `lib/tour/`: the 3D campus tour. `stops.ts` holds the stops and their words, `decor.ts` the fest decor.
 - `lib/art/`: the custom illustrations (book covers, night tickets, hostel scene).
 - `public/assets/`: logo, the 3D campus model, figures traced from the logo, photos and brochure cover.
 

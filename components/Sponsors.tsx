@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { site } from '@/content/uphoria';
 import Booklet from './Booklet';
 import CampusModel from './CampusModel';
@@ -15,9 +16,9 @@ export default function Sponsors() {
             <h2 className="rv">See the campus before you visit</h2>
             <p className="rv">Every block, lawn and court, in 3D. Drag to turn it, or step inside and walk around.</p>
             <div className="rv">
-              <a className="btn dark" href={site.campusTour} target="_blank" rel="noopener">
+              <Link className="btn dark" href="/tour">
                 Start the virtual tour
-              </a>
+              </Link>
             </div>
           </div>
         </div>

@@ -1,0 +1,311 @@
+.tour {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--base);
+}
+.tour canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.tour canvas:active {
+  cursor: grabbing;
+}
+.tour.loading canvas,
+.tour.failed canvas {
+  opacity: 0;
+}
+.tour canvas {
+  transition: opacity 1.4s;
+}
+.tour > header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px var(--pad);
+  pointer-events: none;
+}
+.tour > header > * {
+  pointer-events: auto;
+}
+.tour .back {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+}
+.tour .back img {
+  width: 100px;
+  height: auto;
+}
+.tour .switch {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 44px;
+  background: var(--base);
+  font-weight: 600;
+  font-size: 15px;
+  transition: background 0.3s;
+}
+.tour .switch:hover {
+  background: var(--red);
+}
+
+/* before the tour starts */
+.tour .open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  padding: 100px var(--pad) clamp(28px, 6vh, 64px);
+  background: linear-gradient(75deg, #25000fee, #40011ea8 45%, #40011e00 75%);
+  pointer-events: none;
+}
+.tour .open > div {
+  max-width: 640px;
+  pointer-events: auto;
+}
+.tour h1 {
+  font: 400 clamp(44px, 6vw, 92px) / 0.96 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.tour .open p {
+  margin: 22px 0 28px;
+  font-size: 19px;
+  max-width: 30em;
+}
+.tour .open small {
+  display: block;
+  margin-top: 24px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.tour .choose {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.tour .load {
+  height: 52px;
+  max-width: 340px;
+}
+.tour .load i {
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  background: #fff;
+  transform-origin: 0 50%;
+  transition: transform 0.4s;
+}
+.tour .load span {
+  display: block;
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+/* at a stop */
+.tour .stop {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: 0;
+  width: min(100%, 900px);
+  padding: 160px 200px 118px var(--pad);
+  background: radial-gradient(100% 100% at 0 100%, #25000ff5 25%, #25000fcc 50%, #25000f00 76%);
+  pointer-events: none;
+}
+.tour .stop > * {
+  max-width: 500px;
+  transition:
+    opacity 0.7s,
+    transform 0.9s var(--out);
+}
+.tour .stop h2 {
+  font-size: clamp(44px, 5vw, 76px);
+}
+.tour .stop p {
+  margin-top: 14px;
+  font-size: 18px;
+}
+.tour .stop ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+  list-style: none;
+  font: italic 400 20px/1.35 var(--serif);
+  color: var(--light);
+}
+.tour .stop.moving p,
+.tour .stop.moving ul {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.tour .steps {
+  position: absolute;
+  z-index: 3;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: max(28px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.tour .steps > * {
+  pointer-events: auto;
+}
+.tour .steps ol {
+  display: flex;
+  list-style: none;
+}
+.tour .steps li button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 44px;
+}
+.tour .steps li i {
+  width: 9px;
+  height: 9px;
+  border-radius: 9px;
+  background: #fff;
+  opacity: 0.45;
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--out);
+}
+.tour .steps li button:hover i {
+  opacity: 1;
+}
+.tour .steps [aria-current] i {
+  opacity: 1;
+  transform: scale(1.7);
+}
+.tour .turn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+}
+.tour .turn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.tour .steps .btn {
+  margin-left: 14px;
+}
+
+/* walking */
+.tour .howto {
+  position: absolute;
+  z-index: 2;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 36px);
+  padding: 10px 20px;
+  border-radius: 40px;
+  background: var(--base);
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+  animation: leave 0.8s 9s forwards;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.tour .by-touch,
+.tour .stick {
+  display: none;
+}
+.tour .stick {
+  position: absolute;
+  z-index: 3;
+  left: 26px;
+  bottom: max(34px, env(safe-area-inset-bottom));
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  border: 2px solid #ffffff90;
+  background: #40011e80;
+  place-items: center;
+  touch-action: none;
+}
+.tour .stick i {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+}
+@media (pointer: coarse) {
+  .tour .stick {
+    display: grid;
+  }
+  .tour .by-touch {
+    display: inline;
+  }
+  .tour .by-keys {
+    display: none;
+  }
+  .tour .howto {
+    bottom: auto;
+    top: 84px;
+  }
+}
+@media (max-width: 860px) {
+  .tour .back {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .tour .back img {
+    width: 84px;
+  }
+  .tour .switch {
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .tour .open {
+    background: linear-gradient(#40011e00 10%, #40011ed0 45%, #25000f);
+  }
+  .tour .stop {
+    padding: 130px var(--pad) 152px;
+    background: linear-gradient(#25000f00, #25000fd9 38%, #25000f);
+  }
+  .tour .stop p {
+    font-size: 17px;
+  }
+  .tour .stop ul {
+    font-size: 17px;
+    gap: 0 13px;
+  }
+  .tour .steps {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .tour .steps .btn {
+    order: -1;
+    flex: 0 0 100%;
+    margin: 0;
+  }
+  .tour .steps ol {
+    flex: 1;
+    justify-content: space-between;
+  }
+}

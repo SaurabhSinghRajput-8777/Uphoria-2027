@@ -20,8 +20,6 @@ export const site = {
   stayEmail: '', // accommodation desk email
   instagram: 'https://www.instagram.com/bu_uphoria/',
   linkedin: 'https://www.linkedin.com/school/bennett-university/',
-  // 3D campus walk. The model in the sponsors section comes from it.
-  campusTour: 'https://bennett-campus-walk.vercel.app/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Bennett+University+Greater+Noida',
 };
 
