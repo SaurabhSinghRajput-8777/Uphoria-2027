@@ -102,10 +102,12 @@ function plan(W: number, phone: boolean) {
   add(-60, brochure.b - 60, -20, end.y + 20, W * 0.2, end.y + 56, W * 0.5, end.y + 50, W * 0.76, end.y + 84);
   add(W * (phone ? 0.93 : 0.9), (end.y + again.y) / 2 + 40, W * (phone ? 0.95 : 0.87), again.y + 10);
   add(W * (phone ? 0.84 : 0.72), again.b + 34);
-  const cy = (again.b + logo.y) / 2 + 12;
+  const cy = (again.b + logo.y) / 2 + 2;
   const A = phone ? W * 0.24 : 170;
   const B = A * 0.72;
-  for (let i = 0; i <= 25; i++) {
+  add(W / 2 + A * 1.08, cy - B * 0.45); // level out first, so the line joins the sign without a corner
+  // two steps past a full turn, so the end lies exactly on top of the start
+  for (let i = 0; i <= 26; i++) {
     const a = -PI * 0.2 - (i / 24) * PI * 2;
     const d = 1 + Math.sin(a) ** 2;
     add(W / 2 + (A * Math.cos(a)) / d, cy + (B * Math.sin(a) * Math.cos(a)) / d);
@@ -113,7 +115,7 @@ function plan(W: number, phone: boolean) {
   return { corners: k, bookWidth: book.w };
 }
 
-/** Runs a smooth curve through the corners, with a point about every 9 pixels. */
+/** Runs a smooth curve through the corners, with a point about every 4 pixels. */
 function smooth(k: [number, number][]) {
   const points: Point[] = [];
   let far = 0;
@@ -126,7 +128,7 @@ function smooth(k: [number, number][]) {
     const L = Math.hypot(c[0] - b[0], c[1] - b[1]);
     const before = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const after = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1;
-    const steps = Math.max(2, Math.ceil(L / 9));
+    const steps = Math.max(2, Math.ceil(L / 4));
     for (let j = 0; j < steps; j++) {
       const t = j / steps;
       const t2 = t * t;
@@ -161,7 +163,7 @@ function shape(points: Point[], base: number, swell: number) {
   });
   const soften = (list: Point[]) => {
     let run = list[0].w;
-    for (const p of list) p.w = run += (p.w - run) * 0.12;
+    for (const p of list) p.w = run += (p.w - run) * 0.055;
   };
   const reversed = [...points].reverse();
   for (let n = 0; n < 3; n++) {
@@ -183,6 +185,7 @@ export function mountThread(canvas: HTMLCanvasElement) {
   let top = 0;
   let W = 0;
   let vh = 0;
+  let page = 0; // height of the page without this canvas
   let dirty = true;
 
   const aim = () => {
@@ -203,10 +206,14 @@ export function mountThread(canvas: HTMLCanvasElement) {
   const route = () => {
     W = root.clientWidth;
     vh = innerHeight;
+    page = Math.floor(box('#end').b);
     const phone = W < 861;
     const { corners, bookWidth } = plan(W, phone);
     points = smooth(corners);
     shape(points, phone ? 4 : (bookWidth / 300) * 6, phone ? 3.5 : 7);
+    // the last bit lies on the start of the sign: narrow it so its end stays hidden
+    const total = points[points.length - 1].l;
+    for (const p of points) p.w *= clamp((total - p.l) / 40, 0.3, 1);
 
     const dpr = Math.min(1.5, devicePixelRatio || 1);
     canvas.style.width = `${W}px`;
@@ -233,7 +240,9 @@ export function mountThread(canvas: HTMLCanvasElement) {
   };
 
   const draw = () => {
-    top = Math.max(0, (Math.floor(scrollY / (vh / 2)) * vh) / 2 - vh / 2);
+    // never past the footer, or the canvas itself would make the page longer
+    const follow = (Math.floor(scrollY / (vh / 2)) * vh) / 2 - vh / 2;
+    top = Math.max(0, Math.min(follow, page - vh * 2));
     canvas.style.transform = `translateY(${top}px)`;
     g.clearRect(0, 0, W, vh * 2);
     g.fillStyle = '#fff';
@@ -241,6 +250,8 @@ export function mountThread(canvas: HTMLCanvasElement) {
     const to = top + vh * 2 + 40;
     let run: { p: Point; w: number }[] = [];
     let tip: Point | null = null;
+    // the moving end is thin, and fills out once it has arrived
+    const taper = 160 * clamp((points[points.length - 1].l - drawn - 2) / 300, 0, 1);
     for (const p of points) {
       if (p.l > drawn) break;
       tip = p;
@@ -249,10 +260,10 @@ export function mountThread(canvas: HTMLCanvasElement) {
         run = [];
         continue;
       }
-      run.push({ p, w: (p.w / 2) * clamp((drawn - p.l) / 160, 0.12, 1) * clamp(p.l / 200, 0.1, 1) });
-      if (run.length > 60) {
+      run.push({ p, w: (p.w / 2) * (taper ? clamp((drawn - p.l) / taper, 0.12, 1) : 1) * clamp(p.l / 200, 0.1, 1) });
+      if (run.length > 130) {
         fillRibbon(run); // short pieces: one long path is slow on integrated graphics
-        run = [run[run.length - 1]];
+        run = run.slice(-4); // overlap the pieces, or a hairline shows between them
       }
     }
     fillRibbon(run);
@@ -298,6 +309,7 @@ export function mountThread(canvas: HTMLCanvasElement) {
   };
   const ro = new ResizeObserver(again);
   ro.observe(document.querySelector('main')!);
+  ro.observe(document.querySelector('#end')!);
   addEventListener('load', again);
   addEventListener('resize', again);
   document.fonts?.ready.then(again);
