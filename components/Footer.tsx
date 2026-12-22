@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { site } from '@/content/uphoria';
+import { days, site } from '@/content/uphoria';
 
 export default function Footer() {
   return (
@@ -52,11 +52,11 @@ export default function Footer() {
           <div>
             <h3>Dates</h3>
             <p>
-              Friday 12 February
-              <br />
-              Saturday 13 February
-              <br />
-              Sunday 14 February 2027
+              {days.map((d) => (
+                <span key={d.date}>
+                  {d.day} {d.date} February 2027
+                </span>
+              ))}
             </p>
           </div>
         </div>

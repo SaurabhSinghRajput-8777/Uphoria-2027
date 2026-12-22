@@ -25,11 +25,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
   title: site.title,
   description:
-    'Uphoria 2027, Bennett University’s cultural fest. 12 to 14 February 2027, Greater Noida. Music, dance, theatre, fashion, art, gaming and three nights on the main stage.',
+    'Uphoria 2027, Bennett University’s cultural fest. 14 to 16 February 2027, Greater Noida. Music, dance, theatre, fashion, art, gaming and three nights on the main stage.',
   openGraph: {
     type: 'website',
     title: site.title,
-    description: 'Bennett University’s cultural fest. 12 to 14 February 2027.',
+    description: `Bennett University’s cultural fest. ${site.dates}.`,
   },
   twitter: { card: 'summary_large_image' },
 };

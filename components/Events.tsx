@@ -1,6 +1,8 @@
-import { nights } from '@/content/uphoria';
+import { days } from '@/content/uphoria';
 import { nightSvg } from '@/lib/art/scenes';
+import { artistTime } from '@/lib/schedule';
 import Bookshelf from './Bookshelf';
+import { DayButton } from './Dialogs';
 
 export default function Events() {
   return (
@@ -11,13 +13,16 @@ export default function Events() {
         <p>The moon fills up. So does the ground. Artists are announced soon.</p>
       </div>
       <div className="wrap tickets" id="tickets">
-        {nights.map((n, i) => (
+        {days.map((n, i) => (
           <article className="tk" key={n.day}>
             <div className="pic" dangerouslySetInnerHTML={{ __html: nightSvg(i) }} />
             <div className="stub">
               <b>{n.date}</b>
               <h3>{n.day}</h3>
-              <p>{n.artist || 'Artist to be announced'}</p>
+              <p>
+                {n.artist || 'Artist to be announced'}, {artistTime(i)}
+              </p>
+              <DayButton day={i} />
             </div>
           </article>
         ))}

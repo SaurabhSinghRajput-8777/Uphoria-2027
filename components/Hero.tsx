@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { site } from '@/content/uphoria';
 import { HEART } from '@/lib/art/covers';
 import { mountShards } from '@/lib/effects/shards';
 import { RegisterButton } from './Dialogs';
@@ -61,7 +62,7 @@ export default function Hero() {
             </p>
           ))}
         </div>
-        <p className="when">12 to 14 February 2027, Greater Noida</p>
+        <p className="when">{site.dates}, Greater Noida</p>
         <div className="acts">
           <RegisterButton />
           <a className="link" href="#events">

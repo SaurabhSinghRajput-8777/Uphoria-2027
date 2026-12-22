@@ -694,8 +694,9 @@ footer > * {
   height: 132px;
   background: #fff;
   color: var(--base);
-  padding: 18px 24px;
+  padding: 12px 24px;
   display: grid;
+  align-content: center;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 2px 20px;
   align-items: center;
@@ -704,7 +705,7 @@ footer > * {
 .tk .stub b {
   font: 400 86px/0.8 var(--serif);
   letter-spacing: -0.04em;
-  grid-row: 1/3;
+  grid-row: 1/4;
 }
 .tk .stub h3 {
   align-self: end;
@@ -1155,7 +1156,8 @@ dialog[open] {
   grid-column: 1;
 }
 .right li em {
-  grid-row: 1/3;
+  text-align: right;
+  grid-row: 1/4;
   grid-column: 2;
   font-style: normal;
   font-size: 15px;
@@ -1419,4 +1421,141 @@ dialog[open] {
 .hero > noscript {
   position: absolute;
   inset: 0;
+}
+
+/* schedule: the whole ticket opens its day */
+.tk .stub button {
+  grid-column: 2;
+  justify-self: start;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tk .stub button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.right li .place {
+  color: #3d011db8;
+}
+.right li em strong {
+  display: block;
+  color: var(--base);
+}
+.right > h3 {
+  margin-top: 30px;
+}
+.right > h3 + ul {
+  margin-top: 12px;
+}
+.left.day p {
+  text-align: center;
+  font: italic 400 34px/1 var(--serif);
+}
+.left.day b {
+  display: block;
+  font: 400 clamp(150px, 19vw, 260px) / 0.8 var(--serif);
+  letter-spacing: -0.05em;
+  margin-bottom: 0.14em;
+}
+footer .cols p span {
+  display: block;
+}
+
+/* the campus model */
+.campus {
+  margin-top: clamp(90px, 10vw, 150px);
+  overflow-x: clip;
+}
+.campus .wrap {
+  pointer-events: none;
+}
+.campus .copy {
+  position: relative;
+  max-width: 560px;
+}
+.campus .copy > * {
+  pointer-events: auto;
+}
+.campus .copy p {
+  margin: 20px 0 26px;
+  font-size: 19px;
+  max-width: 28em;
+}
+.model {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.model:active {
+  cursor: grabbing;
+}
+.model canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.model.ready canvas {
+  opacity: 1;
+}
+.campus {
+  height: clamp(720px, 62vw, 980px);
+}
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--base);
+  background: #fff;
+  padding: 5px 12px;
+  border-radius: 20px;
+  transition: opacity 0.6s;
+}
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 26px;
+  margin-left: -1px;
+  background: #fff;
+}
+.model.ready .pin {
+  opacity: 1;
+}
+@media (max-width: 860px) {
+  .left.day b {
+    font-size: 104px;
+  }
+  .left.day p {
+    font-size: 24px;
+  }
+  .campus {
+    height: auto;
+  }
+  .model {
+    position: relative;
+    height: 460px;
+  }
+  .campus .wrap {
+    position: relative;
+  }
+  .campus {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .pin.extra {
+    display: none;
+  }
 }

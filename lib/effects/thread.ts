@@ -89,7 +89,8 @@ function plan(W: number, phone: boolean) {
   add(-60, stay.y + 60, -60, keys.y - 40, -40, keys.b - 70, W * 0.2, keys.b - 34, W * 0.6, sponsors.y - 20);
   add(W + 50, sponsors.y + 60, W + 60, partners.b - 60);
 
-  // over the brochure
+  // keep to the edge beside the campus model, then over the brochure
+  add(W + 60, brochure.y - 220);
   if (phone) add(W * 0.7, brochure.y - 60, W * 0.25, brochure.y - 50, -40, brochure.y + 40);
   else {
     add(W * 0.86, brochure.y - 70, W * 0.66, brochure.y - 66);

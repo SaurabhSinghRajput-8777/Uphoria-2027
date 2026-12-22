@@ -1,11 +1,13 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { books, site } from '@/content/uphoria';
+import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import { books, days, site } from '@/content/uphoria';
 import { coverStyle, coverSvg } from '@/lib/art/covers';
+import { dayLabel, eventsOn, timeRange, type Row } from '@/lib/schedule';
 
 type Dialogs = {
   openBook: (index: number) => void;
+  openDay: (index: number) => void;
   openNote: (title: string, text: string) => void;
 };
 
@@ -33,14 +35,17 @@ function CloseButton() {
 export function DialogsProvider({ children }: { children: React.ReactNode }) {
   const bookRef = useRef<HTMLDialogElement>(null);
   const noteRef = useRef<HTMLDialogElement>(null);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
+  const [page, setPage] = useState<{ kind: 'book' | 'day'; index: number }>({ kind: 'book', index: 0 });
   const [note, setNote] = useState({ title: '', text: '' });
 
   const dialogs = useMemo<Dialogs>(
     () => ({
-      openBook: (i) => {
-        setIndex(i);
+      openBook: (index) => {
+        setPage({ kind: 'book', index });
+        if (!bookRef.current?.open) bookRef.current?.showModal();
+      },
+      openDay: (index) => {
+        setPage({ kind: 'day', index });
         if (!bookRef.current?.open) bookRef.current?.showModal();
       },
       openNote: (title, text) => {
@@ -52,37 +57,13 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  useEffect(() => {
-    if (pageRef.current) pageRef.current.scrollTop = 0;
-  }, [index]);
-
-  const book = books[index];
   return (
     <DialogsContext value={dialogs}>
       {children}
 
       <dialog id="book" ref={bookRef} aria-labelledby="book-title" onClick={closeOnBackdrop}>
         <div className="spread">
-          <div className="left" style={coverStyle(index)} dangerouslySetInnerHTML={{ __html: coverSvg(book.id) }} />
-          <div className="right" ref={pageRef}>
-            <h2 id="book-title">{book.title}</h2>
-            <p>{book.line}</p>
-            <ul>
-              {book.events.map((e) => (
-                <li key={e.name}>
-                  <b>{e.name}</b>
-                  <span>{e.about}</span>
-                  <em>{e.format}</em>
-                </li>
-              ))}
-            </ul>
-            <div className="foot">
-              <RegisterButton className="btn dark" />
-              <button className="link" onClick={() => dialogs.openBook((index + 1) % books.length)}>
-                Next book
-              </button>
-            </div>
-          </div>
+          {page.kind === 'book' ? <BookPages index={page.index} /> : <DayPages index={page.index} />}
           <CloseButton />
         </div>
       </dialog>
@@ -98,6 +79,96 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
         </div>
       </dialog>
     </DialogsContext>
+  );
+}
+
+function Rows({ rows }: { rows: (Row & { date?: string })[] }) {
+  return (
+    <ul>
+      {rows.map((r) => (
+        <li key={`${r.name} ${r.when}`}>
+          <b>{r.name}</b>
+          <span>{r.about}</span>
+          {r.venue && <span className="place">{r.venue}</span>}
+          <em>
+            {r.date && <strong>{r.date}</strong>}
+            {r.when}
+          </em>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One art: its cover on the left, its competitions on the right. */
+function BookPages({ index }: { index: number }) {
+  const { openBook } = useDialogs();
+  const book = books[index];
+  const rows = book.events.map((e) => ({ ...e, when: timeRange(e.from, e.to), date: dayLabel(e.days) }));
+  return (
+    <>
+      <div className="left" style={coverStyle(index)} dangerouslySetInnerHTML={{ __html: coverSvg(book.id) }} />
+      <div className="right" key={book.id}>
+        <h2 id="book-title">{book.title}</h2>
+        <p>{book.line}</p>
+        <Rows rows={rows} />
+        <div className="foot">
+          <RegisterButton className="btn dark" />
+          <button className="link" onClick={() => openBook((index + 1) % books.length)}>
+            Next book
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** One day: every competition by start time, then the main stage at night. */
+function DayPages({ index }: { index: number }) {
+  const { openDay } = useDialogs();
+  const { day, date, artist, night } = days[index];
+  const nightRows = night.map((n) => ({
+    name: n.name === 'Artist' && artist ? artist : n.name,
+    about: n.about,
+    venue: '',
+    when: timeRange(n.from, n.to),
+  }));
+  return (
+    <>
+      <div className="left day" style={coverStyle([2, 4, 1][index])}>
+        <p>
+          <b>{date}</b>
+          February
+        </p>
+      </div>
+      <div className="right" key={date}>
+        <h2 id="book-title">{day}</h2>
+        <p>
+          Day {index + 1} of {days.length}
+        </p>
+        <Rows rows={eventsOn(index)} />
+        <h3>After dark</h3>
+        <Rows rows={nightRows} />
+        <div className="foot">
+          <RegisterButton className="btn dark" />
+          <button className="link" onClick={() => openDay((index + 1) % days.length)}>
+            Next day
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function DayButton({ day }: { day: number }) {
+  const { openDay } = useDialogs();
+  return (
+    <button
+      aria-label={`See the schedule for ${days[day].day} ${days[day].date} February`}
+      onClick={() => openDay(day)}
+    >
+      See the schedule
+    </button>
   );
 }
 
