@@ -37,7 +37,7 @@ const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
  * The hero. "Some stories never end." breaks into shards, and the same shards become the Uphoria logo.
  * The pointer scatters them; they find their way back.
  */
-export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
+export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onLand: () => void) {
   const g = canvas.getContext('2d');
   if (!g) return;
   const still = prefersReducedMotion();
@@ -57,6 +57,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
   let pointer = AWAY;
   let started = 0;
   let wordsTop = 0;
+  let landed = false;
 
   // seeded, so the break looks the same on every visit
   let seed = 9;
@@ -97,9 +98,13 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
     seed = 9;
 
     const phone = W < 700;
-    const w = Math.round(Math.min(W * (phone ? 0.94 : 0.8), H * 0.5 * LOGO_RATIO, 1320));
+    // everything happens between the menu and the line that carries the dates
+    const line = section.querySelector('.line')!.getBoundingClientRect();
+    const sky = 78;
+    const room = line.top - r.top - sky - 22;
+    const w = Math.round(Math.min(W * (phone ? 0.94 : 0.8), room * LOGO_RATIO, 1320));
     const h = Math.round(w / LOGO_RATIO);
-    place = { x: (W - w) / 2, y: Math.round(H * (phone ? 0.34 : 0.39) - h / 2), w, h };
+    place = { x: (W - w) / 2, y: Math.round(sky + (room - h) / 2), w, h };
     shards = [];
     if (!logo.naturalWidth) return;
 
@@ -114,7 +119,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
     small.drawImage(logo, 0, 0, w, h);
     const inLogo = sample(small, want);
 
-    const size = Math.min(W * (phone ? 0.2 : 0.165), H * 0.25);
+    const size = Math.min(W * (phone ? 0.2 : 0.165), room * 0.5);
     const words = scratch(W, Math.ceil(size * 2.3));
     const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif') || 'Georgia';
     words.font = `italic 400 ${size}px ${family}, Georgia, serif`;
@@ -135,8 +140,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
     WORDS.forEach((text, i) => clean.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
 
     wordsTop = place.y + h / 2 - words.canvas.height / 2;
-    // the pieces land on the dates
-    const floor = section.querySelector('.caption')!.getBoundingClientRect().top - r.top - 6;
+    // the pieces land on the line that carries the dates
+    const floor = line.bottom - r.top - 8;
     const count = Math.max(inWords.points.length, inLogo.points.length);
     shards = Array.from({ length: count }, (_, i) => {
       const a = inWords.points[Math.floor((i * inWords.points.length) / count)];
@@ -250,6 +255,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
     const t = still || !shards.length ? REST : clock(now);
     g!.clearRect(0, 0, W, H);
     drawHearts(still ? 9000 : now);
+    if (!still && t > 3.1 && t < 4 && !landed) onLand();
+    landed = t > 3.1;
 
     // once the shards have landed, the sharp logo takes over and only disturbed shards are drawn
     const logoAlpha = clamp((t - 5.5) / 0.7) * clamp((LOOP - 1.9 - t) / 0.35);
