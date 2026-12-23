@@ -62,6 +62,15 @@ export default function Tour() {
           <Image src="/assets/wordmark.svg" width={118} height={40} alt="Uphoria 2027" loading="eager" />
           <span>Back to site</span>
         </Link>
+        <Image
+          className="uni"
+          src="/assets/bennett.webp"
+          width={566}
+          height={190}
+          sizes="150px"
+          alt="Bennett University"
+          loading="eager"
+        />
       </header>
 
       {(mode === 'loading' || mode === 'intro') && (

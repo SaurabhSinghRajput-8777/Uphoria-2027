@@ -19,7 +19,7 @@ https://uphoria-2027.vercel.app, deployed from this folder with `vercel deploy -
 
 ## Where things are
 
-- `content/uphoria.ts`: events, timings, venues, photos, partner types and links. Set `registerUrl`, `brochureUrl`, `sponsorEmail` and `stayEmail` here. While they are empty, the page says "coming soon".
+- `content/uphoria.ts`: events, timings, venues, photos, partner types, links, and the mentor, convener and co-convener (`team`). Set `registerUrl`, `brochureUrl`, `sponsorEmail` and `stayEmail` here. While they are empty, the page says "coming soon". An event with its own form gets a `register` link.
 - `app/`: the page, metadata, fonts and `globals.css` (colours sampled from the logo artwork).
 - `components/`: one file for each part of the page.
 - `lib/effects/`: hero shards, silk background, scroll thread and photo reel.
@@ -29,4 +29,4 @@ https://uphoria-2027.vercel.app, deployed from this folder with `vercel deploy -
 
 ## Confirm before going public
 
-Accommodation rules and price, partner types, artists, and permission for the photos.
+Names, photos and contacts of the mentor, convener and co-convener. Accommodation rules and price, partner types, artists, and permission for the photos.

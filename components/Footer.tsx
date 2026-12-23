@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { site } from '@/content/uphoria';
+import { site, university } from '@/content/uphoria';
 import Library from './Library';
 
 export default function Footer() {
@@ -22,9 +22,28 @@ export default function Footer() {
       </div>
       <Library />
       <div className="imprint">
-        <a href={site.maps} target="_blank" rel="noopener">
-          Bennett University, TechZone II, Greater Noida, Uttar Pradesh
+        <a className="uni" href={university.url} target="_blank" rel="noopener">
+          <Image
+            src="/assets/bennett-naac.webp"
+            width={1058}
+            height={190}
+            sizes="400px"
+            alt="Bennett University, The Times Group. NAAC grade A+ accredited university."
+          />
         </a>
+        <address>
+          {university.address.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+          <a href={site.maps} target="_blank" rel="noopener">
+            Get directions
+          </a>
+        </address>
+        <div>
+          <a href={`tel:${university.phones[0].replace(/-/g, '')}`}>{university.phones[0]}</a>
+          <a href={`tel:${university.phones[1].replace(/-/g, '')}`}>{university.phones[1]} (toll free)</a>
+          <a href={`mailto:${university.email}`}>{university.email}</a>
+        </div>
         <p>© 2027 Uphoria, Bennett University</p>
       </div>
     </footer>

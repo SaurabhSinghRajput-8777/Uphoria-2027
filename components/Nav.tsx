@@ -10,6 +10,7 @@ const LINKS = [
   ['stay', 'Accommodation'],
   ['sponsors', 'Sponsors'],
   ['brochure', 'Brochure'],
+  ['team', 'Contact'],
 ];
 const WATCHED = ['top', ...LINKS.map(([id]) => id), 'end'];
 
@@ -56,9 +57,17 @@ export default function Nav() {
 
   return (
     <header className={['nav', solid && 'solid', away && !open && 'away'].filter(Boolean).join(' ')}>
-      <a className="brand" href="#top" aria-label="Uphoria 2027, back to top">
-        <Image src="/assets/wordmark.svg" width={118} height={40} alt="" loading="eager" />
-        <span>Bennett University</span>
+      <a className="brand" href="#top" aria-label="Bennett University, Uphoria 2027, back to top">
+        <Image
+          className="uni"
+          src="/assets/bennett.webp"
+          width={566}
+          height={190}
+          sizes="150px"
+          alt=""
+          loading="eager"
+        />
+        <Image className="fest" src="/assets/wordmark.svg" width={118} height={40} alt="" loading="eager" />
       </a>
       <nav id="menu" aria-label="Main">
         {LINKS.map(([id, label]) => (

@@ -8,6 +8,7 @@ import PageEffects from '@/components/PageEffects';
 import Silk from '@/components/Silk';
 import Sponsors from '@/components/Sponsors';
 import Stay from '@/components/Stay';
+import Team from '@/components/Team';
 import Thread from '@/components/Thread';
 
 export default function Home() {
@@ -25,6 +26,7 @@ export default function Home() {
         <Events />
         <Stay />
         <Sponsors />
+        <Team />
       </main>
       <Footer />
       <PageEffects />

@@ -82,7 +82,8 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Rows({ rows }: { rows: (Row & { date?: string })[] }) {
+/** A list of events. With `open`, each one gets its own Register button. */
+function Rows({ rows, open }: { rows: (Row & { date?: string })[]; open?: boolean }) {
   return (
     <ul>
       {rows.map((r) => (
@@ -94,6 +95,7 @@ function Rows({ rows }: { rows: (Row & { date?: string })[] }) {
             {r.date && <strong>{r.date}</strong>}
             {r.when}
           </em>
+          {open && <RegisterButton className="join" event={r.name} url={r.register} />}
         </li>
       ))}
     </ul>
@@ -111,10 +113,9 @@ function BookPages({ index }: { index: number }) {
       <div className="right" key={book.id}>
         <h2 id="book-title">{book.title}</h2>
         <p>{book.line}</p>
-        <Rows rows={rows} />
+        <Rows rows={rows} open />
         <div className="foot">
-          <RegisterButton className="btn dark" />
-          <button className="link" onClick={() => openBook((index + 1) % books.length)}>
+          <button className="btn dark" onClick={() => openBook((index + 1) % books.length)}>
             Next book
           </button>
         </div>
@@ -146,12 +147,11 @@ function DayPages({ index }: { index: number }) {
         <p>
           Day {index + 1} of {days.length}
         </p>
-        <Rows rows={eventsOn(index)} />
+        <Rows rows={eventsOn(index)} open />
         <h3>After dark</h3>
         <Rows rows={nightRows} />
         <div className="foot">
-          <RegisterButton className="btn dark" />
-          <button className="link" onClick={() => openDay((index + 1) % days.length)}>
+          <button className="btn dark" onClick={() => openDay((index + 1) % days.length)}>
             Next day
           </button>
         </div>
@@ -173,15 +173,27 @@ export function DayButton({ day }: { day: number }) {
 }
 
 /** Opens the registration link, or says it is coming while the link is empty. */
-export function RegisterButton({ className = 'btn' }: { className?: string }) {
+export function RegisterButton({
+  className = 'btn',
+  event,
+  url,
+}: {
+  className?: string;
+  event?: string;
+  url?: string;
+}) {
   const { openNote } = useDialogs();
+  const link = url || site.registerUrl;
   const register = () => {
-    if (site.registerUrl) window.open(site.registerUrl, '_blank', 'noopener');
+    if (link) window.open(link, '_blank', 'noopener');
     else
-      openNote('Registrations open soon', 'We’ll post the link on Instagram first. Follow along so you don’t miss it.');
+      openNote(
+        event ? `${event} opens soon` : 'Registrations open soon',
+        'We’ll post the registration link on Instagram first. Follow along so you don’t miss it.',
+      );
   };
   return (
-    <button className={className} onClick={register}>
+    <button className={className} onClick={register} aria-label={event && `Register for ${event}`}>
       Register
     </button>
   );

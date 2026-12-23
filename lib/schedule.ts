@@ -1,6 +1,6 @@
 import { books, days } from '@/content/uphoria';
 
-export type Row = { name: string; about: string; venue: string; when: string };
+export type Row = { name: string; about: string; venue: string; when: string; register?: string };
 
 /** '16:30' becomes ['4:30', 'pm'] */
 const clock = (time: string) => {
@@ -24,7 +24,13 @@ export const eventsOn = (day: number): Row[] =>
     .flatMap((b) => b.events)
     .filter((e) => e.days.includes(day))
     .sort((a, b) => (a.from || '99').localeCompare(b.from || '99'))
-    .map((e) => ({ name: e.name, about: e.about, venue: e.venue, when: timeRange(e.from, e.to) }));
+    .map((e) => ({
+      name: e.name,
+      about: e.about,
+      venue: e.venue,
+      when: timeRange(e.from, e.to),
+      register: e.register,
+    }));
 
 /** When the first artist of the night goes on. */
 export const artistTime = (day: number) => {

@@ -35,6 +35,10 @@
 .tour > header > * {
   pointer-events: auto;
 }
+.tour .uni {
+  height: 44px;
+  width: auto;
+}
 .tour .back {
   display: flex;
   align-items: center;

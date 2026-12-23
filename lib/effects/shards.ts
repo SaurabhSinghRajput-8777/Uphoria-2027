@@ -1,7 +1,9 @@
 import { HEART, PETAL } from '@/lib/art/covers';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
 
-const LOOP = 24; // seconds: "The End." stands, breaks, becomes the logo, and goes back
+const WORDS = ['Some stories', 'never end.'];
+const READ = 1.6; // extra seconds to read the words before they shake
+const LOOP = 24; // seconds: the words stand, break, become the logo, and go back
 const REST = 8; // a moment in the loop when the logo is whole
 const LOGO_RATIO = 2.795;
 const LOGO_SRC = '/assets/logo-white.webp';
@@ -32,10 +34,10 @@ type Shard = {
 const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 
 /**
- * The hero. "The End." breaks into shards, and the same shards become the Uphoria logo.
+ * The hero. "Some stories never end." breaks into shards, and the same shards become the Uphoria logo.
  * The pointer scatters them; they find their way back.
  */
-export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onLine: (line: number) => void) {
+export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement) {
   const g = canvas.getContext('2d');
   if (!g) return;
   const still = prefersReducedMotion();
@@ -46,6 +48,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
   const petal = new Path2D(PETAL);
   const logo = new Image();
   const sharpLogo = document.createElement('canvas');
+  const sharpWords = document.createElement('canvas');
 
   let W = 0;
   let H = 0;
@@ -53,17 +56,14 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
   let shards: Shard[] = [];
   let pointer = AWAY;
   let started = 0;
-  let line = -1;
+  let wordsTop = 0;
 
   // seeded, so the break looks the same on every visit
   let seed = 9;
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-  const say = (i: number) => {
-    if (i === line) return;
-    line = i;
-    onLine(i);
-  };
+  /** seconds into the loop; stays at 0 while the words are being read */
+  const clock = (now: number) => Math.max(0, (((now - started) / 1000) % (LOOP + READ)) - READ);
 
   /** Spreads about `want` points over the painted part of a canvas, from left to right. */
   function sample(ctx: CanvasRenderingContext2D, want: number) {
@@ -97,9 +97,9 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     seed = 9;
 
     const phone = W < 700;
-    const w = Math.round(Math.min(W * (phone ? 0.94 : 0.8), H * 0.54 * LOGO_RATIO, 1320));
+    const w = Math.round(Math.min(W * (phone ? 0.94 : 0.8), H * 0.5 * LOGO_RATIO, 1320));
     const h = Math.round(w / LOGO_RATIO);
-    place = { x: (W - w) / 2, y: Math.round(H * (phone ? 0.36 : 0.4) - h / 2), w, h };
+    place = { x: (W - w) / 2, y: Math.round(H * (phone ? 0.34 : 0.39) - h / 2), w, h };
     shards = [];
     if (!logo.naturalWidth) return;
 
@@ -114,17 +114,29 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     small.drawImage(logo, 0, 0, w, h);
     const inLogo = sample(small, want);
 
-    const size = Math.min(W * 0.27, H * 0.42);
-    const words = scratch(W, Math.ceil(size * 1.5));
+    const size = Math.min(W * (phone ? 0.2 : 0.165), H * 0.25);
+    const words = scratch(W, Math.ceil(size * 2.3));
     const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif') || 'Georgia';
     words.font = `italic 400 ${size}px ${family}, Georgia, serif`;
     words.textAlign = 'center';
     words.textBaseline = 'middle';
-    words.fillText('The End.', W / 2, words.canvas.height / 2);
+    WORDS.forEach((text, i) => words.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
     const inWords = sample(words, want);
 
-    const wordsTop = H * 0.4 - words.canvas.height / 2;
-    const floor = H - 150;
+    // the same words, whole and sharp, for the moment before they break
+    sharpWords.width = W * dpr;
+    sharpWords.height = words.canvas.height * dpr;
+    const clean = sharpWords.getContext('2d')!;
+    clean.scale(dpr, dpr);
+    clean.font = words.font;
+    clean.textAlign = 'center';
+    clean.textBaseline = 'middle';
+    clean.fillStyle = '#fff';
+    WORDS.forEach((text, i) => clean.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
+
+    wordsTop = place.y + h / 2 - words.canvas.height / 2;
+    // the pieces land on the dates
+    const floor = section.querySelector('.caption')!.getBoundingClientRect().top - r.top - 6;
     const count = Math.max(inWords.points.length, inLogo.points.length);
     shards = Array.from({ length: count }, (_, i) => {
       const a = inWords.points[Math.floor((i * inWords.points.length) / count)];
@@ -235,10 +247,9 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
 
   function frame(now: number) {
     if (!started) started = now;
-    const t = still || !shards.length ? REST : ((now - started) / 1000) % LOOP;
+    const t = still || !shards.length ? REST : clock(now);
     g!.clearRect(0, 0, W, H);
     drawHearts(still ? 9000 : now);
-    say(t > 4 && t < LOOP - 1.6 ? 1 : 0);
 
     // once the shards have landed, the sharp logo takes over and only disturbed shards are drawn
     const logoAlpha = clamp((t - 5.5) / 0.7) * clamp((LOOP - 1.9 - t) / 0.35);
@@ -249,11 +260,19 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
       drawPetals(still ? 4000 : now, logoAlpha);
     }
 
+    const wordsAlpha = Math.max(1 - clamp((t - 1.7) / 0.4), clamp((t - LOOP + 0.3) / 0.3));
+    if (wordsAlpha > 0 && shards.length) {
+      g!.globalAlpha = wordsAlpha;
+      g!.drawImage(sharpWords, 0, wordsTop, W, sharpWords.height / dpr);
+      g!.globalAlpha = 1;
+    }
+
     // small batches: one huge path is slow on integrated graphics
     const batches: { path: Path2D; size: number }[][] = COLOURS.map(() => []);
     const holes: Shard[] = [];
     const reach = Math.max(54, W * 0.06);
-    for (const p of shards) {
+    // while the words are whole, the shards inside them stay hidden
+    for (const p of wordsAlpha === 1 ? [] : shards) {
       const at = pose(p, t, now);
       let { x, y, rot, colour } = at;
       const { size } = at;
@@ -312,9 +331,9 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
       if (e.pointerType !== 'mouse' || !started) return;
       // while someone plays with the logo, keep it from turning back into words
       const now = performance.now();
-      const t = ((now - started) / 1000) % LOOP;
+      const t = clock(now);
       const onLogo = Math.abs(pointer.y - place.y - place.h / 2) < place.h / 2;
-      if (onLogo && t > 12 && t < LOOP - 2.2) started = now - REST * 1000;
+      if (onLogo && t > 12 && t < LOOP - 2.2) started = now - (REST + READ) * 1000;
     },
     { signal },
   );
@@ -353,7 +372,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
   };
   const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
   logo.src = LOGO_SRC;
-  Promise.allSettled([logo.decode(), document.fonts?.load(`italic 100px ${family}`, 'The End.')]).then(start);
+  Promise.allSettled([logo.decode(), document.fonts?.load(`italic 100px ${family}`, WORDS.join(''))]).then(start);
 
   return () => {
     events.abort();

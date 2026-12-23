@@ -1,7 +1,15 @@
 /* Everything the team may need to change lives in this file.
    Leave a value as '' and the page shows a "coming soon" state instead. */
 
-export type FestEvent = { name: string; about: string; days: number[]; from: string; to: string; venue: string };
+export type FestEvent = {
+  name: string;
+  about: string;
+  days: number[];
+  from: string;
+  to: string;
+  venue: string;
+  register?: string;
+};
 export type Book = {
   id: 'music' | 'dance' | 'theatre' | 'fashion' | 'literary' | 'art' | 'media' | 'gaming' | 'comedy';
   title: string;
@@ -9,12 +17,29 @@ export type Book = {
   events: FestEvent[];
 };
 
+/* The university's own details, as printed on bennett.edu.in */
+export const university = {
+  url: 'https://www.bennett.edu.in/',
+  address: ['Bennett University, Plot Nos 8-11, TechZone II', 'Greater Noida 201310, Uttar Pradesh, India'],
+  phones: ['0120-7199300', '1800-103-8484'], // the second is toll free
+  email: 'info@bennett.edu.in',
+};
+
+/* The books above the footer. Put photos in public/team/ and write the path, for example '/team/mentor.webp'.
+   Until a person is filled in, their book shows an empty slot. */
+export type Person = { role: string; name: string; about: string; photo: string; phone: string; email: string };
+export const team: Person[] = [
+  { role: 'Mentor', name: '', about: '', photo: '', phone: '', email: '' },
+  { role: 'Convener', name: '', about: '', photo: '', phone: '', email: '' },
+  { role: 'Co-convener', name: '', about: '', photo: '', phone: '', email: '' },
+];
+
 export const site = {
   title: 'Uphoria 2027: Some Stories Never End',
   opens: '2027-02-14T00:00:00+05:30',
   closes: '2027-02-17T01:00:00+05:30',
   dates: '14 to 16 February 2027',
-  registerUrl: '', // paste the registration link here
+  registerUrl: '', // paste the registration link here; an event with its own form gets register: 'https://...' in the list below
   brochureUrl: '', // put the PDF in public/ and write its path, for example '/uphoria-2027-brochure.pdf'
   sponsorEmail: '', // sponsorship desk email
   stayEmail: '', // accommodation desk email

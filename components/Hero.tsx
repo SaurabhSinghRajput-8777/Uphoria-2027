@@ -1,12 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { site } from '@/content/uphoria';
+import { useEffect, useRef } from 'react';
+import { days } from '@/content/uphoria';
 import { HEART } from '@/lib/art/covers';
 import { mountShards } from '@/lib/effects/shards';
 import { RegisterButton } from './Dialogs';
 
-const LINES = ['Most stories stop here.', 'Ours opens again in February.'];
 const TICKER = [
   'Music',
   'Dance',
@@ -42,9 +41,8 @@ function Ticker() {
 export default function Hero() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [line, setLine] = useState(1);
 
-  useEffect(() => mountShards(section.current!, canvas.current!, setLine), []);
+  useEffect(() => mountShards(section.current!, canvas.current!), []);
 
   return (
     <section className="hero" id="top" ref={section}>
@@ -55,14 +53,18 @@ export default function Hero() {
         <img className="nojs" src="/assets/logo-white.webp" alt="Uphoria 2027" />
       </noscript>
       <div className="caption">
-        <div className="lines">
-          {LINES.map((text, i) => (
-            <p key={text} className={line === i ? 'on' : undefined}>
-              {text}
-            </p>
+        <p className="dates">
+          {days.map((d) => (
+            <span key={d.date}>
+              <b>{d.date}</b>
+              {d.day}
+            </span>
           ))}
-        </div>
-        <p className="when">{site.dates}, Greater Noida</p>
+        </p>
+        <p className="when">
+          <b>February 2027</b>
+          Bennett University, Greater Noida
+        </p>
         <div className="acts">
           <RegisterButton />
           <a className="link" href="#events">
