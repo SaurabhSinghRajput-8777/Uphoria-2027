@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { days } from '@/content/uphoria';
 import { HEART } from '@/lib/art/covers';
 import { mountShards } from '@/lib/effects/shards';
@@ -45,23 +45,10 @@ export default function Hero() {
   const { openDay } = useDialogs();
 
   useEffect(() => {
-    // when the broken words land on the line, the line and its pages bounce
-    const jolt = () => {
-      section.current!.querySelectorAll('.dates button').forEach((page, i) => {
-        const r = [7, -5, -8][i];
-        page.animate(
-          {
-            transform: [
-              'none',
-              `translateY(12px) rotate(${r}deg)`,
-              `translateY(-5px) rotate(${-r * 0.7}deg)`,
-              `translateY(2px) rotate(${r * 0.3}deg)`,
-              'none',
-            ],
-          },
-          { duration: 1500, easing: 'ease-in-out' },
-        );
-      });
+    const onAct = (act: string) => {
+      section.current!.dataset.act = act;
+      if (act !== 'land') return;
+      // the broken words land on the line, and the line bounces
       section
         .current!.querySelector('.line')!
         .animate(
@@ -69,7 +56,7 @@ export default function Hero() {
           { duration: 1500, easing: 'ease-in-out' },
         );
     };
-    return mountShards(section.current!, canvas.current!, jolt);
+    return mountShards(section.current!, canvas.current!, onAct);
   }, []);
 
   return (
@@ -92,6 +79,7 @@ export default function Hero() {
           {days.map((d, i) => (
             <button
               key={d.date}
+              style={{ '--i': i } as CSSProperties}
               onClick={() => openDay(i)}
               aria-label={`${d.day} ${d.date} February 2027. See the schedule`}
             >

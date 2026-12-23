@@ -2,9 +2,8 @@ import { HEART, PETAL } from '@/lib/art/covers';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
 
 const WORDS = ['Some stories', 'never end.'];
-const READ = 1.6; // extra seconds to read the words before they shake
-const LOOP = 24; // seconds: the words stand, break, become the logo, and go back
-const REST = 8; // a moment in the loop when the logo is whole
+const READ = 1; // extra seconds to read the words before they shake
+const REST = 8; // seconds into the opening when the logo is whole
 const LOGO_RATIO = 2.795;
 const LOGO_SRC = '/assets/logo-white.webp';
 const COLOURS = ['#fff', '#fba64c', '#f35824'];
@@ -35,11 +34,13 @@ const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2
 
 /**
  * The hero. "Some stories never end." breaks into shards, and the same shards become the Uphoria logo.
- * The pointer scatters them; they find their way back.
+ * The words have the screen to themselves; `onAct` says when to bring in the rest: 'fall' as they break,
+ * 'land' when the pieces reach the line that carries the dates. It plays once. After that the pointer
+ * scatters the logo, and the shards find their way back.
  */
-export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onLand: () => void) {
+export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onAct: (act: 'fall' | 'land') => void) {
   const g = canvas.getContext('2d');
-  if (!g) return;
+  if (!g) return onAct('land');
   const still = prefersReducedMotion();
   const dpr = Math.min(2, devicePixelRatio || 1);
   const events = new AbortController();
@@ -57,14 +58,20 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
   let pointer = AWAY;
   let started = 0;
   let wordsTop = 0;
-  let landed = false;
+  let act = '';
+  let late = false;
 
   // seeded, so the break looks the same on every visit
   let seed = 9;
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-  /** seconds into the loop; stays at 0 while the words are being read */
-  const clock = (now: number) => Math.max(0, (((now - started) / 1000) % (LOOP + READ)) - READ);
+  /** seconds into the opening; stays at 0 while the words are being read */
+  const clock = (now: number) => Math.max(0, (now - started) / 1000 - READ);
+
+  const enter = (next: 'fall' | 'land') => {
+    if (act === next || act === 'land') return;
+    onAct((act = next));
+  };
 
   /** Spreads about `want` points over the painted part of a canvas, from left to right. */
   function sample(ctx: CanvasRenderingContext2D, want: number) {
@@ -119,7 +126,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     small.drawImage(logo, 0, 0, w, h);
     const inLogo = sample(small, want);
 
-    const size = Math.min(W * (phone ? 0.2 : 0.165), room * 0.5);
+    const size = Math.min(W * (phone ? 0.18 : 0.125), H * 0.2);
     const words = scratch(W, Math.ceil(size * 2.3));
     const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif') || 'Georgia';
     words.font = `italic 400 ${size}px ${family}, Georgia, serif`;
@@ -139,7 +146,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     clean.fillStyle = '#fff';
     WORDS.forEach((text, i) => clean.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
 
-    wordsTop = place.y + h / 2 - words.canvas.height / 2;
+    wordsTop = Math.round(H * 0.5 - words.canvas.height / 2);
     // the pieces land on the line that carries the dates
     const floor = line.bottom - r.top - 8;
     const count = Math.max(inWords.points.length, inLogo.points.length);
@@ -166,7 +173,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     });
   }
 
-  function drawHearts(now: number) {
+  function drawHearts(now: number, alpha: number) {
     const n = W < 700 ? 7 : 13;
     const span = H + 80;
     for (let i = 0; i < n; i++) {
@@ -179,7 +186,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
       g!.translate(x, y);
       g!.rotate(Math.sin(now / 1800 + i * 2) * 0.35);
       g!.scale(size / 12, size / 12);
-      g!.globalAlpha = clamp((H + 40 - y) / 120) * clamp(y / 160) * 0.75;
+      g!.globalAlpha = clamp((H + 40 - y) / 120) * clamp(y / 160) * 0.75 * alpha;
       g!.lineWidth = 14 / size;
       g!.strokeStyle = g!.fillStyle = i % 2 ? '#f87826' : '#c71c2c';
       if (i % 3) g!.stroke(heart);
@@ -205,9 +212,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     }
   }
 
-  /** Where a shard is at second t of the loop, before the pointer pushes it. */
+  /** Where a shard is at second t of the opening, before the pointer pushes it. */
   function pose(p: Shard, t: number, now: number) {
-    const goBack = LOOP - 1.6;
     if (t < 2.1 + p.delay) {
       const shake = Math.max(0, t - 1.3) * 1.5;
       return {
@@ -228,38 +234,28 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
         colour: u > 0.3 ? p.colour : 0,
       };
     }
-    if (t < goBack + p.delay) {
-      const u = clamp((t - 3.5 - p.delay) / 1.8);
-      const e = ease(u);
-      return {
-        x: p.fx + (p.bx - p.fx) * e,
-        y: p.fy + (p.by - p.fy) * e - Math.sin(Math.PI * u) * 110,
-        rot: p.rot + p.spin * (1 - e),
-        size: p.s1 + (p.s2 - p.s1) * e,
-        colour: u < 0.97 ? p.colour : 0,
-      };
-    }
-    const u = clamp((t - goBack - p.delay) / 1.15);
+    const u = clamp((t - 3.5 - p.delay) / 1.8);
     const e = ease(u);
     return {
-      x: p.bx + (p.ax - p.bx) * e,
-      y: p.by + (p.ay - p.by) * e - Math.sin(Math.PI * u) * 60,
-      rot: p.rot + Math.sin(Math.PI * u) * 2,
-      size: p.s2 + (p.s1 - p.s2) * e,
-      colour: 0,
+      x: p.fx + (p.bx - p.fx) * e,
+      y: p.fy + (p.by - p.fy) * e - Math.sin(Math.PI * u) * 110,
+      rot: p.rot + p.spin * (1 - e),
+      size: p.s1 + (p.s2 - p.s1) * e,
+      colour: u < 0.97 ? p.colour : 0,
     };
   }
 
   function frame(now: number) {
-    if (!started) started = now;
+    // on a slow connection the dates are already up, so go straight to the logo
+    if (!started) started = late ? now - (READ + 3.5) * 1000 : now;
     const t = still || !shards.length ? REST : clock(now);
     g!.clearRect(0, 0, W, H);
-    drawHearts(still ? 9000 : now);
-    if (!still && t > 3.1 && t < 4 && !landed) onLand();
-    landed = t > 3.1;
+    drawHearts(still ? 9000 : now, clamp((t - 4) / 1.5));
+    if (t > 3.1) enter('land');
+    else if (t > 1.9) enter('fall');
 
     // once the shards have landed, the sharp logo takes over and only disturbed shards are drawn
-    const logoAlpha = clamp((t - 5.5) / 0.7) * clamp((LOOP - 1.9 - t) / 0.35);
+    const logoAlpha = clamp((t - 5.5) / 0.7);
     if (logoAlpha > 0 && shards.length) {
       g!.globalAlpha = logoAlpha;
       g!.drawImage(sharpLogo, place.x, place.y, place.w, place.h);
@@ -267,7 +263,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
       drawPetals(still ? 4000 : now, logoAlpha);
     }
 
-    const wordsAlpha = Math.max(1 - clamp((t - 1.7) / 0.4), clamp((t - LOOP + 0.3) / 0.3));
+    const wordsAlpha = clamp((now - started) / 600) * (1 - clamp((t - 1.7) / 0.4));
     if (wordsAlpha > 0 && shards.length) {
       g!.globalAlpha = wordsAlpha;
       g!.drawImage(sharpWords, 0, wordsTop, W, sharpWords.height / dpr);
@@ -279,7 +275,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     const holes: Shard[] = [];
     const reach = Math.max(54, W * 0.06);
     // while the words are whole, the shards inside them stay hidden
-    for (const p of wordsAlpha === 1 ? [] : shards) {
+    for (const p of t <= 1.7 ? [] : shards) {
       const at = pose(p, t, now);
       let { x, y, rot, colour } = at;
       const { size } = at;
@@ -335,12 +331,6 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     (e) => {
       const r = canvas.getBoundingClientRect();
       pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
-      if (e.pointerType !== 'mouse' || !started) return;
-      // while someone plays with the logo, keep it from turning back into words
-      const now = performance.now();
-      const t = clock(now);
-      const onLogo = Math.abs(pointer.y - place.y - place.h / 2) < place.h / 2;
-      if (onLogo && t > 12 && t < LOOP - 2.2) started = now - (REST + READ) * 1000;
     },
     { signal },
   );
@@ -370,8 +360,13 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
     }, 120);
   });
 
+  const slow = setTimeout(() => {
+    late = true;
+    enter('land');
+  }, 4000);
   const start = () => {
     if (signal.aborted) return;
+    clearTimeout(slow);
     build();
     ro.observe(canvas);
     if (still) frame(1);
@@ -383,6 +378,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onL
 
   return () => {
     events.abort();
+    clearTimeout(slow);
     clearTimeout(timer);
     cancelAnimationFrame(raf);
     io.disconnect();
