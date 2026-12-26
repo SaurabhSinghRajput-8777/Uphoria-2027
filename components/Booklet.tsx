@@ -3,6 +3,14 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
+/** Real pages of the brochure PDF, from the back of the stack to the cover. */
+const PAGES = [
+  ['pg p3', 7],
+  ['pg p2', 9],
+  ['pg p1', 6],
+  ['cov', 1],
+] as const;
+
 /** The brochure opens its pages when it comes into view. */
 export default function Booklet() {
   const booklet = useRef<HTMLDivElement>(null);
@@ -14,31 +22,18 @@ export default function Booklet() {
   }, []);
   return (
     <div className={open ? 'booklet open' : 'booklet'} ref={booklet} aria-hidden="true" onClick={() => setOpen(!open)}>
-      <div className="pg p3" />
-      <div className="pg p2">
-        <b>
-          Three
-          <br />
-          nights
-        </b>
-      </div>
-      <div className="pg p1">
-        <b>
-          Nine
-          <br />
-          arts
-        </b>
-      </div>
-      <div className="cov">
-        <Image
-          src="/assets/brochure-cover.webp"
-          width={900}
-          height={900}
-          quality={88}
-          sizes="(max-width: 860px) 78vw, 560px"
-          alt=""
-        />
-      </div>
+      {PAGES.map(([className, page]) => (
+        <div className={className} key={page}>
+          <Image
+            src={`/assets/brochure/page-${page}.webp`}
+            width={1000}
+            height={1414}
+            quality={88}
+            sizes="(max-width: 860px) 62vw, 440px"
+            alt=""
+          />
+        </div>
+      ))}
     </div>
   );
 }

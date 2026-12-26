@@ -3,8 +3,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { days } from '@/content/uphoria';
 import { HEART } from '@/lib/art/covers';
+import { PAGES } from '@/lib/effects/book';
 import { mountShards } from '@/lib/effects/shards';
-import { RegisterButton, useDialogs } from './Dialogs';
+import { useDialogs } from './Dialogs';
 
 const TICKER = [
   'Music',
@@ -45,18 +46,7 @@ export default function Hero() {
   const { openDay } = useDialogs();
 
   useEffect(() => {
-    const onAct = (act: string) => {
-      section.current!.dataset.act = act;
-      if (act !== 'land') return;
-      // the broken words land on the line, and the line bounces
-      section
-        .current!.querySelector('.line')!
-        .animate(
-          { transform: ['none', 'scaleY(1.45)', 'scaleY(.85)', 'scaleY(1.08)', 'none'] },
-          { duration: 1500, easing: 'ease-in-out' },
-        );
-    };
-    return mountShards(section.current!, canvas.current!, onAct);
+    return mountShards(section.current!, canvas.current!, (act) => (section.current!.dataset.act = act));
   }, []);
 
   return (
@@ -67,14 +57,17 @@ export default function Hero() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="nojs" src="/assets/logo-white.webp" alt="Uphoria 2027" />
       </noscript>
+      <div className="loader" aria-hidden="true">
+        <span className="leaf left" />
+        <span className="leaf of-girl" />
+        {PAGES.map((who, i) => (
+          <span key={who} className={`leaf flip of-${who}`} style={{ '--i': i } as CSSProperties} />
+        ))}
+      </div>
       <div className="caption">
         <svg className="line" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 2Q500 74 1000 2" />
         </svg>
-        <p className="when">
-          <b>February 2027</b>
-          Bennett University, Greater Noida
-        </p>
         <div className="dates">
           {days.map((d, i) => (
             <button
@@ -95,12 +88,7 @@ export default function Hero() {
             </button>
           ))}
         </div>
-        <div className="acts">
-          <RegisterButton />
-          <a className="link" href="#events">
-            See the events
-          </a>
-        </div>
+        <p className="when">February 2027</p>
       </div>
       <Ticker />
     </section>

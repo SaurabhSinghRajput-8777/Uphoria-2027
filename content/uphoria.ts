@@ -7,7 +7,7 @@ export type FestEvent = {
   days: number[];
   from: string;
   to: string;
-  venue: string;
+  venue: string; // not shown in the event lists; the campus tour uses it
   register?: string;
 };
 export type Book = {
@@ -20,19 +20,20 @@ export type Book = {
 /* The university's own details, as printed on bennett.edu.in */
 export const university = {
   url: 'https://www.bennett.edu.in/',
-  address: ['Bennett University, Plot Nos 8-11, TechZone II', 'Greater Noida 201310, Uttar Pradesh, India'],
+  address: ['Bennett University, Plot Nos 8-11, TechZone\u00a0II', 'Greater Noida 201310, Uttar Pradesh, India'],
   phones: ['0120-7199300', '1800-103-8484'], // the second is toll free
   email: 'info@bennett.edu.in',
 };
 
-/* The books above the footer. Put photos in public/team/ and write the path, for example '/team/mentor.webp'.
-   Until a person is filled in, their book shows an empty slot. */
-export type Person = { role: string; name: string; about: string; photo: string; phone: string; email: string };
-export const team: Person[] = [
-  { role: 'Mentor', name: '', about: '', photo: '', phone: '', email: '' },
-  { role: 'Convener', name: '', about: '', photo: '', phone: '', email: '' },
-  { role: 'Co-convener', name: '', about: '', photo: '', phone: '', email: '' },
+/* The two tall portraits in the footer. Put the pictures in public/assets/ and write their paths, for example
+   '/assets/convener.webp'; upright ones (3 by 4) with the face in the upper half fit best. While a value is '' the page shows where it will go. */
+export const conveners = [
+  { role: 'Convener', name: '', phone: '', photo: '' },
+  { role: 'Co-convener', name: '', phone: '', photo: '' },
 ];
+
+/* The person to ask about registering for an event */
+export const enquiry = { name: '', phone: '' };
 
 export const site = {
   title: 'Uphoria 2027: Some Stories Never End',
@@ -40,10 +41,9 @@ export const site = {
   closes: '2027-02-17T01:00:00+05:30',
   dates: '14 to 16 February 2027',
   registerUrl: '', // paste the registration link here; an event with its own form gets register: 'https://...' in the list below
-  brochureUrl: '', // put the PDF in public/ and write its path, for example '/uphoria-2027-brochure.pdf'
-  sponsorEmail: '', // sponsorship desk email
+  brochureUrl: '/uphoria-2027-brochure.pdf', // the file is in public/
   stayEmail: '', // accommodation desk email
-  instagram: 'https://www.instagram.com/bu_uphoria/',
+  instagram: 'https://www.instagram.com/uphoriabennett/',
   linkedin: 'https://www.linkedin.com/school/bennett-university/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Bennett+University+Greater+Noida',
 };
@@ -213,6 +213,9 @@ export const books: Book[] = [
   },
 ];
 
+// The artist reveal: six this year. Write a name here once it is public and it appears under that artist's light.
+export const artists = [{ name: '' }, { name: '' }, { name: '' }, { name: '' }, { name: '' }, { name: '' }];
+
 // The three days, in order. An event's `days` point into this list. Add an artist's name to `artist` once announced.
 export const days = [
   {
@@ -259,16 +262,6 @@ export const photos = [
   { file: 'hangar-26', caption: 'Main stage, 2026', width: 900 },
   { file: 'costume-26', caption: 'In costume, 2026', width: 560 },
   { file: 'dance-20', caption: 'On stage, 2020', width: 860 },
-];
-
-// Draft partner types.
-export const partners = [
-  { name: 'Title partner', about: 'Your name beside ours, everywhere the fest appears.' },
-  { name: 'Night partner', about: 'Own one of the three evenings on the main stage.' },
-  { name: 'Event partner', about: 'Back a competition, from the first round to the prize.' },
-  { name: 'Campus stalls', about: 'Food, fashion and games where the crowd walks.' },
-  { name: 'Hospitality', about: 'Look after artists, guests and visiting teams.' },
-  { name: 'Media partner', about: 'Carry the story beyond the campus.' },
 ];
 
 export const stayFacts = [

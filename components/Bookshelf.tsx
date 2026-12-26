@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { books } from '@/content/uphoria';
 import { coverStyle, coverSvg } from '@/lib/art/covers';
+import { mountReel } from '@/lib/effects/reel';
 import { prefersReducedMotion } from '@/lib/motion';
 import { useDialogs } from './Dialogs';
 
@@ -29,11 +30,20 @@ export default function Bookshelf() {
     };
   }, []);
 
-  const slide = (dir: 1 | -1) =>
-    shelf.current?.scrollBy({
-      left: dir * shelf.current.clientWidth * 0.7,
+  useEffect(() => mountReel(shelf.current!, { buttons: true }), []);
+
+  /** Moves by as many whole books as fit, and always stops with a book at the left edge. */
+  const slide = (dir: 1 | -1) => {
+    const el = shelf.current!;
+    const [first, second] = el.children as unknown as HTMLElement[];
+    const step = second.offsetLeft - first.offsetLeft;
+    const count = Math.max(1, Math.floor(el.clientWidth / step) - 1);
+    el.dispatchEvent(new Event('hold'));
+    el.scrollTo({
+      left: (Math.round(el.scrollLeft / step) + dir * count) * step,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
+  };
 
   return (
     <>

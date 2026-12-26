@@ -1,6 +1,6 @@
 import { books, days } from '@/content/uphoria';
 
-export type Row = { name: string; about: string; venue: string; when: string; register?: string };
+export type Row = { name: string; about: string; when: string; register?: string };
 
 /** '16:30' becomes ['4:30', 'pm'] */
 const clock = (time: string) => {
@@ -27,13 +27,9 @@ export const eventsOn = (day: number): Row[] =>
     .map((e) => ({
       name: e.name,
       about: e.about,
-      venue: e.venue,
       when: timeRange(e.from, e.to),
       register: e.register,
     }));
 
-/** When the first artist of the night goes on. */
-export const artistTime = (day: number) => {
-  const set = days[day].night.find((n) => n.name === 'Artist');
-  return set ? clock(set.from).join(' ') : '';
-};
+/** '21:30' becomes '9:30 pm' */
+export const startTime = (time: string) => clock(time).join(' ');

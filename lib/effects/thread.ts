@@ -44,30 +44,27 @@ function plan(W: number, phone: boolean) {
   const reelHead = box('.reel-head');
   const shelf = box('#shelf');
   const book = box('.vol');
-  const nightsHead = box('.nights-head');
-  const tickets = box('#tickets');
+  const nights = box('#nights');
   const stay = box('#stay');
   const keys = box('#keys');
-  const sponsors = box('#sponsors');
-  const partners = box('.split2');
+  const campus = box('#campus');
   const brochure = box('#brochure');
-  const end = box('#end');
-  const again = box('.again');
-  const logo = box('.biglogo');
 
   // down from the hero, once and a bit around the porthole, then out along the bottom
   const R = port.w / 2 + (phone ? 16 : 30);
   add(W * 0.5, hero.b + 2, W * 0.52, hero.b + 40, phone ? W * 0.8 : W * 0.49, (hero.b + port.y) / 2 + 10);
   ring(port.cx, port.cy, R, R, -PI * 0.3, -PI * 3.44, 26);
 
-  // around the countdown and off to the right above the photos
+  // around the countdown, out of sight beside the artists' curtain, and off to the right above the photos
   if (phone) {
     add(W + 30, port.b + 40, W + 60, port.b + 160, W + 60, count.y - 120, W * 0.5, count.y - 40);
-    add(-30, count.y + 10, -60, count.b, -60, reelHead.y - 60, W * 0.6, reelHead.y - 26, W + 50, reelHead.cy);
+    add(-30, count.y + 10, -60, count.b, -60, reelHead.y - 170);
+    add(-20, reelHead.y - 84, W * 0.5, reelHead.y - 62, W + 50, reelHead.y - 24);
   } else {
     add(W * 0.52, port.b + 66, W * 0.68, port.b + 86);
     ring(W * 0.82, port.b + 36, 54, 46, PI / 2, -PI * 1.5, 12, 64);
     add(W * 0.92, port.b + 96, W * 0.965, count.y + 60, W * 0.97, count.cy, W * 0.95, count.b + 10);
+    add(W + 60, count.b + 90, W + 60, reelHead.y - 150);
     add(W * 0.8, reelHead.y - 30, W * 0.66, reelHead.y + 6, W * 0.8, reelHead.b - 6, W + 50, reelHead.b - 30);
   }
   add(W + 70, reel.y + 100, W + 70, shelf.y - 60);
@@ -76,20 +73,15 @@ function plan(W: number, phone: boolean) {
   const sy = book.y + (book.w * 250) / 300;
   add(W + 60, sy - 90, W + 20, sy, W * 0.75, sy, W * 0.5, sy, W * 0.25, sy, -20, sy, -60, sy + 90, -60, shelf.b - 30);
 
-  // over the nights heading, under the tickets
-  if (phone) add(W * 0.3, nightsHead.y + 6, W * 0.8, nightsHead.y + 20, W + 40, nightsHead.y + 80);
-  else {
-    add(W * 0.2, nightsHead.y + 10, W * 0.58, nightsHead.y + 34, W * 0.7, nightsHead.b - 50);
-    ring(W * 0.8, nightsHead.b - 82, 60, 50, PI / 2, -PI * 1.5, 12, 70);
-    add(W * 0.92, nightsHead.b - 46, W + 50, nightsHead.b - 70);
-  }
-  add(W + 60, tickets.b - 60, W * 0.84, tickets.b + 44, W * 0.5, tickets.b + 60, W * 0.16, tickets.b + 50);
+  // across the gap above the day cards, out of sight beside it, and back underneath
+  add(W * 0.2, nights.y + 26, W * 0.62, nights.y + 4, W + 50, nights.y + 30, W + 60, nights.y + 160);
+  add(W + 60, nights.b - 60, W * 0.84, nights.b + 44, W * 0.5, nights.b + 60, W * 0.16, nights.b + 50);
 
-  // past the hostel, under the keys, down the side of the partners
-  add(-60, stay.y + 60, -60, keys.y - 40, -40, keys.b - 70, W * 0.2, keys.b - 34, W * 0.6, sponsors.y - 20);
-  add(W + 50, sponsors.y + 60, W + 60, partners.b - 60);
+  // past the hostel, under the keys, down the side of the campus model
+  add(-60, stay.y + 60, -60, keys.y - 40, -40, keys.b - 70, W * 0.2, keys.b - 34, W * 0.6, campus.y - 20);
+  add(W + 50, campus.y + 60);
 
-  // keep to the edge beside the campus model, then over the brochure
+  // then over the brochure
   add(W + 60, brochure.y - 220);
   if (phone) add(W * 0.7, brochure.y - 60, W * 0.25, brochure.y - 50, -40, brochure.y + 40);
   else {
@@ -98,20 +90,8 @@ function plan(W: number, phone: boolean) {
     add(W * 0.3, brochure.y - 84, W * 0.1, brochure.y - 70, -50, brochure.y + 60);
   }
 
-  // around "The end?" and into an infinity sign above the logo
-  add(-60, brochure.b - 60, -20, end.y + 20, W * 0.2, end.y + 56, W * 0.5, end.y + 50, W * 0.76, end.y + 84);
-  add(W * (phone ? 0.93 : 0.9), (end.y + again.y) / 2 + 40, W * (phone ? 0.95 : 0.87), again.y + 10);
-  add(W * (phone ? 0.84 : 0.72), again.b + 34);
-  const cy = (again.b + logo.y) / 2 + 2;
-  const A = phone ? W * 0.24 : 170;
-  const B = A * 0.72;
-  add(W / 2 + A * 1.08, cy - B * 0.45); // level out first, so the line joins the sign without a corner
-  // two steps past a full turn, so the end lies exactly on top of the start
-  for (let i = 0; i <= 26; i++) {
-    const a = -PI * 0.2 - (i / 24) * PI * 2;
-    const d = 1 + Math.sin(a) ** 2;
-    add(W / 2 + (A * Math.cos(a)) / d, cy + (B * Math.sin(a) * Math.cos(a)) / d);
-  }
+  // and away behind the left edge
+  add(-90, brochure.y + 160);
   return { corners: k, bookWidth: book.w };
 }
 
@@ -211,9 +191,6 @@ export function mountThread(canvas: HTMLCanvasElement) {
     const { corners, bookWidth } = plan(W, phone);
     points = smooth(corners);
     shape(points, phone ? 4 : (bookWidth / 300) * 6, phone ? 3.5 : 7);
-    // the last bit lies on the start of the sign: narrow it so its end stays hidden
-    const total = points[points.length - 1].l;
-    for (const p of points) p.w *= clamp((total - p.l) / 40, 0.3, 1);
 
     const dpr = Math.min(1.5, devicePixelRatio || 1);
     canvas.style.width = `${W}px`;
@@ -311,6 +288,7 @@ export function mountThread(canvas: HTMLCanvasElement) {
   ro.observe(document.querySelector('main')!);
   ro.observe(document.querySelector('#end')!);
   addEventListener('load', again);
+  canvas.addEventListener('contextrestored', again); // a canvas is empty after the graphics have started over
   addEventListener('resize', again);
   document.fonts?.ready.then(again);
 

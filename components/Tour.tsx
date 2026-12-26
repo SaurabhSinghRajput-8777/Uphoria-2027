@@ -117,7 +117,7 @@ export default function Tour() {
               <button className="btn" onClick={() => location.reload()}>
                 Try again
               </button>
-              <Link className="link" href="/#sponsors">
+              <Link className="link" href="/#campus">
                 Back to site
               </Link>
             </div>
@@ -161,8 +161,8 @@ export default function Tour() {
               Next: {STOPS[stop + 1].title}
             </button>
           ) : (
-            <Link className="btn" href="/#sponsors">
-              Partner with us
+            <Link className="btn" href="/#brochure">
+              See the brochure
             </Link>
           )}
         </nav>

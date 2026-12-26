@@ -8,9 +8,7 @@ const LINKS = [
   ['about', 'About'],
   ['events', 'Events'],
   ['stay', 'Accommodation'],
-  ['sponsors', 'Sponsors'],
   ['brochure', 'Brochure'],
-  ['team', 'Contact'],
 ];
 const WATCHED = ['top', ...LINKS.map(([id]) => id), 'end'];
 

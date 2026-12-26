@@ -16,21 +16,34 @@ export default function PageEffects() {
     document.addEventListener('pointerover', onOver);
 
     let reveal: IntersectionObserver | undefined;
+    let lastY = scrollY;
+    let lastAt = performance.now();
+    let fast = false;
+    // a quick scroll or a jump: show the content at once, or the screen sits empty while it fades in
+    const onScroll = () => {
+      const now = performance.now();
+      fast = Math.abs(scrollY - lastY) / Math.max(8, now - lastAt) > 1.6;
+      lastY = scrollY;
+      lastAt = now;
+    };
+    addEventListener('scroll', onScroll, { passive: true });
     if (!prefersReducedMotion()) {
       reveal = new IntersectionObserver(
         (entries) =>
           entries.forEach((e) => {
             if (!e.isIntersecting) return;
+            if (fast && performance.now() - lastAt < 200) e.target.classList.add('now');
             e.target.classList.add('in');
             reveal?.unobserve(e.target);
           }),
-        { rootMargin: '0px 0px -8% 0px' },
+        { rootMargin: '0px 0px -2% 0px' },
       );
       document.documentElement.classList.add('anim');
       document.querySelectorAll('.rv').forEach((n) => reveal!.observe(n));
     }
     return () => {
       document.removeEventListener('pointerover', onOver);
+      removeEventListener('scroll', onScroll);
       reveal?.disconnect();
       document.documentElement.classList.remove('anim');
     };

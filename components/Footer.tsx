@@ -1,50 +1,90 @@
 import Image from 'next/image';
-import { site, university } from '@/content/uphoria';
-import Library from './Library';
+import { conveners, enquiry, university } from '@/content/uphoria';
+import Flag from './Flag';
+import { FestDays, FooterLinks } from './FooterLinks';
+
+const tel = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
+
+/** The convener or co-convener. Without a photo it shows a quiet silhouette. */
+function Person({ role, name, phone, photo }: (typeof conveners)[number]) {
+  return (
+    <li>
+      <span className="endphoto">
+        {photo ? (
+          <Image src={photo} fill sizes="160px" alt={name || role} />
+        ) : (
+          <svg viewBox="-12 4 114 116" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <path d="M45 22c12 0 18.500 8.500 18.500 21 0 9-3.200 16.500-8 21.300 0 6 .8 9.200 5 11.300C70 80 93 83 100 120H-10c7-37 30-40 39.500-44.400 4.200-2.100 5-5.300 5-11.300-4.800-4.800-8-12.300-8-21.300C26.500 30.500 33 22 45 22Z" />
+          </svg>
+        )}
+      </span>
+      <div>
+        <h3>{role}</h3>
+        <b>{name || 'Name'}</b>
+        {phone ? <a href={tel(phone)}>{phone}</a> : <span>Contact number</span>}
+      </div>
+    </li>
+  );
+}
 
 export default function Footer() {
   return (
     <footer id="end">
-      <div className="wrap">
-        <p className="last rv">The end?</p>
-        <a className="again rv" href="#top">
-          Never. Start again
-        </a>
-        <Image
-          className="biglogo rv"
-          src="/assets/logo-white.webp"
-          width={1800}
-          height={644}
-          quality={88}
-          sizes="(max-width: 1100px) 92vw, 1060px"
-          alt="Bennett University’s Uphoria 2027. Some Stories Never End."
-        />
+      <div className="sheets" aria-hidden="true">
+        <i />
+        <i />
       </div>
-      <Library />
-      <div className="imprint">
-        <a className="uni" href={university.url} target="_blank" rel="noopener">
+      <div className="finale">
+        <Flag />
+        <div className="wrap">
+          <div className="endbrand">
+            <div
+              className="endlogo"
+              role="img"
+              aria-label="Bennett University’s Uphoria 2027. Some Stories Never End."
+            />
+            <FestDays />
+          </div>
+          <ul className="endpeople">
+            {conveners.map((p) => (
+              <Person key={p.role} {...p} />
+            ))}
+          </ul>
+          <address className="enddesk">
+            <div>
+              <h3>Event registration enquiries</h3>
+              <b>{enquiry.name || 'Name'}</b>
+              {enquiry.phone ? <a href={tel(enquiry.phone)}>{enquiry.phone}</a> : <span>Contact number</span>}
+            </div>
+            <div>
+              <h3>Bennett University</h3>
+              <a href={tel(university.phones[0])}>{university.phones[0]}</a>
+              <a href={tel(university.phones[1])}>{university.phones[1]} (toll free)</a>
+              <a href={`mailto:${university.email}`}>{university.email}</a>
+            </div>
+          </address>
+        </div>
+      </div>
+      <div className="endbase">
+        <a href={university.url} target="_blank" rel="noopener">
           <Image
             src="/assets/bennett-naac.webp"
             width={1058}
             height={190}
-            sizes="400px"
+            sizes="260px"
             alt="Bennett University, The Times Group. NAAC grade A+ accredited university."
           />
         </a>
-        <address>
-          {university.address.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-          <a href={site.maps} target="_blank" rel="noopener">
-            Get directions
-          </a>
-        </address>
-        <div>
-          <a href={`tel:${university.phones[0].replace(/-/g, '')}`}>{university.phones[0]}</a>
-          <a href={`tel:${university.phones[1].replace(/-/g, '')}`}>{university.phones[1]} (toll free)</a>
-          <a href={`mailto:${university.email}`}>{university.email}</a>
-        </div>
-        <p>© 2027 Uphoria, Bennett University</p>
+        <FooterLinks />
+        <p>
+          {university.address.join(', ').replace('Bennett University, ', '')}
+          <br />© 2027 Uphoria, Bennett University
+        </p>
+        <a className="endtop" href="#top" aria-label="Back to the beginning">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20V4M5 11l7-7 7 7" />
+          </svg>
+        </a>
       </div>
     </footer>
   );

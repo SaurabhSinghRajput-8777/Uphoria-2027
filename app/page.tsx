@@ -6,10 +6,9 @@ import Hero from '@/components/Hero';
 import Nav from '@/components/Nav';
 import PageEffects from '@/components/PageEffects';
 import Silk from '@/components/Silk';
-import Sponsors from '@/components/Sponsors';
 import Stay from '@/components/Stay';
-import Team from '@/components/Team';
 import Thread from '@/components/Thread';
+import Visit from '@/components/Visit';
 
 export default function Home() {
   return (
@@ -25,8 +24,7 @@ export default function Home() {
         <About />
         <Events />
         <Stay />
-        <Sponsors />
-        <Team />
+        <Visit />
       </main>
       <Footer />
       <PageEffects />

@@ -1,44 +1,64 @@
 import { HEART, PETAL } from '@/lib/art/covers';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
+import { crumble, CRUMBLE, inOut, landBook, LANDED, PAGES, scratch, tearBook, type Crumb, type Part } from './book';
+import { triangles, type Triangles } from './triangles';
 
-const WORDS = ['Some stories', 'never end.'];
-const READ = 1; // extra seconds to read the words before they shake
-const REST = 8; // seconds into the opening when the logo is whole
+const TURNS = 3; // the book turns at least this many pages
+const DATES = 2.2; // seconds after the last page has landed when the dates start to drop
+const SHARP = LANDED - 0.2; // when the real logo fades in over the shards
+const LATE = 50; // milliseconds a frame may take before the opening waits for it
+const PATIENCE = 7000; // the longest anyone looks at the turning pages
+const REST = 8; // and when everything is at rest
 const LOGO_RATIO = 2.795;
 const LOGO_SRC = '/assets/logo-white.webp';
-const COLOURS = ['#fff', '#fba64c', '#f35824'];
 const AWAY = { x: -999, y: -999 };
 
-type Shard = {
-  /** place in the words, on the floor, and in the logo */
-  ax: number;
-  ay: number;
-  fx: number;
-  fy: number;
+// what the book is made of: paper, paper in the fold, print, cover. In the logo all of it turns white
+const INKS = [0xffffff, 0xecd6db, 0xa40733, 0xab1427];
+const STEPS = 4;
+const TINTS = INKS.flatMap((ink) =>
+  Array.from({ length: STEPS + 1 }, (_, s) => {
+    const part = (shift: number) => Math.round(((ink >> shift) & 255) + (255 - ((ink >> shift) & 255)) * (s / STEPS));
+    return `rgb(${part(16)} ${part(8)} ${part(0)})`;
+  }),
+);
+const GLOW = [0, TINTS.push('#fba64c') - 1, TINTS.push('#f35824') - 1]; // colours of the shards that the pointer scatters
+
+/** A crumb of the book, and its place in the logo. */
+type Shard = Crumb & {
   bx: number;
   by: number;
-  /** size in the words and in the logo */
-  s1: number;
-  s2: number;
-  rot: number;
+  /** the piece of the book it is part of, the second it comes off, and how long it then flies */
+  part: Part | null;
+  off: number;
+  lasts: number;
+  ink: number;
+  /** a detour on the way */
+  hopX: number;
+  hopY: number;
   spin: number;
-  colour: number;
-  corners: number[];
-  delay: number;
+  glow: number;
   /** how far the pointer has pushed it */
   ox: number;
   oy: number;
 };
 
-const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
+/** Orders points in columns, each from top to bottom. Two clouds in this order pair up place by place. */
+function comb<T extends { x: number; y: number }>(points: T[], columns: number) {
+  const sorted = [...points].sort((a, b) => a.x - b.x);
+  const size = Math.ceil(sorted.length / columns);
+  return Array.from({ length: columns }, (_, i) =>
+    sorted.slice(i * size, (i + 1) * size).sort((a, b) => a.y - b.y),
+  ).flat();
+}
 
 /**
- * The hero. "Some stories never end." breaks into shards, and the same shards become the Uphoria logo.
- * The words have the screen to themselves; `onAct` says when to bring in the rest: 'fall' as they break,
- * 'land' when the pieces reach the line that carries the dates. It plays once. After that the pointer
+ * The hero. The loading book tears up, and its pieces build the Uphoria logo, once. After that the pointer
  * scatters the logo, and the shards find their way back.
+ * `onAct` says when to change the rest of the hero: 'burst' as this canvas takes over the book, 'land' as the
+ * pieces arrive.
  */
-export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onAct: (act: 'fall' | 'land') => void) {
+export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onAct: (act: 'burst' | 'land') => void) {
   const g = canvas.getContext('2d');
   if (!g) return onAct('land');
   const still = prefersReducedMotion();
@@ -47,55 +67,53 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   const { signal } = events;
   const heart = new Path2D(HEART);
   const petal = new Path2D(PETAL);
+  const loader = section.querySelector<HTMLElement>('.loader')!;
   const logo = new Image();
-  const sharpLogo = document.createElement('canvas');
-  const sharpWords = document.createElement('canvas');
+  let sharpLogo = document.createElement('canvas');
+  const figures = PAGES.map(() => new Image());
 
   let W = 0;
   let H = 0;
   let place = { x: 0, y: 0, w: 0, h: 0 };
   let shards: Shard[] = [];
+  let fit = 1; // size of a shard in the logo, measured by its size in the book
+  let gap = 0; // radius of the hole it leaves there
+  let torn: Awaited<ReturnType<typeof tearBook>> | null = null;
+  let begin = 0; // when the last page has landed and the book starts to tear
+  let builds = 0;
+  let last = 0; // the time of the frame before this one
   let pointer = AWAY;
-  let started = 0;
-  let wordsTop = 0;
   let act = '';
-  let late = false;
+  let crowd: Triangles = null; // draws the shards while there are thousands of them
+  const outlines: number[][] = TINTS.map(() => []); // the triangles to draw, by colour
 
-  // seeded, so the break looks the same on every visit
+  // seeded, so the flight looks the same on every visit
   let seed = 9;
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-  /** seconds into the opening; stays at 0 while the words are being read */
-  const clock = (now: number) => Math.max(0, (now - started) / 1000 - READ);
-
-  const enter = (next: 'fall' | 'land') => {
+  const enter = (next: 'burst' | 'land') => {
     if (act === next || act === 'land') return;
     onAct((act = next));
   };
 
-  /** Spreads about `want` points over the painted part of a canvas, from left to right. */
+  /** Spreads about `want` points over the painted part of a canvas. */
   function sample(ctx: CanvasRenderingContext2D, want: number) {
     const { width, height } = ctx.canvas;
     const { data } = ctx.getImageData(0, 0, width, height);
     let area = 0;
     for (let i = 3; i < data.length; i += 4) if (data[i] > 130) area++;
     const step = Math.max(2.4, Math.sqrt(area / want));
-    const points: [number, number][] = [];
+    const points: { x: number; y: number }[] = [];
     for (let y = step / 2; y < height; y += step)
       for (let x = step / 2; x < width; x += step)
         if (data[((y | 0) * width + (x | 0)) * 4 + 3] > 130)
-          points.push([x + (random() - 0.5) * step * 0.5, y + (random() - 0.5) * step * 0.5]);
-    return { step, points: points.sort((a, b) => a[0] - b[0]) };
+          points.push({ x: x + (random() - 0.5) * step * 0.5, y: y + (random() - 0.5) * step * 0.5 });
+    return { step, points };
   }
 
-  const scratch = (w: number, h: number) => {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c.getContext('2d', { willReadFrequently: true })!;
-  };
-
-  function build() {
+  /** Measures the page and finds a place in the logo for every shard. */
+  async function build() {
+    const mine = ++builds;
     const r = canvas.getBoundingClientRect();
     W = Math.round(r.width);
     H = Math.round(r.height);
@@ -113,8 +131,11 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     const h = Math.round(w / LOGO_RATIO);
     place = { x: (W - w) / 2, y: Math.round(sky + (room - h) / 2), w, h };
     shards = [];
-    if (!logo.naturalWidth) return;
+    torn = null;
+    if (!act) begin = 0; // the size changed before the book was torn: start over
+    if (!logo.naturalWidth) return enter('land');
 
+    sharpLogo = document.createElement('canvas');
     sharpLogo.width = w * dpr;
     sharpLogo.height = h * dpr;
     const sharp = sharpLogo.getContext('2d')!;
@@ -126,51 +147,64 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     small.drawImage(logo, 0, 0, w, h);
     const inLogo = sample(small, want);
 
-    const size = Math.min(W * (phone ? 0.18 : 0.125), H * 0.2);
-    const words = scratch(W, Math.ceil(size * 2.3));
-    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif') || 'Georgia';
-    words.font = `italic 400 ${size}px ${family}, Georgia, serif`;
-    words.textAlign = 'center';
-    words.textBaseline = 'middle';
-    WORDS.forEach((text, i) => words.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
-    const inWords = sample(words, want);
+    const book = loader.getBoundingClientRect();
+    const [bw, bh] = book.width ? [book.width, book.height] : [374, 254];
+    const crumbs = crumble(bw, bh, inLogo.points.length, random);
+    const size = Math.sqrt((bw * bh * 2) / crumbs.length); // the short sides of a triangle
+    fit = (inLogo.step * 1.37) / size;
+    gap = inLogo.step * 0.89;
 
-    // the same words, whole and sharp, for the moment before they break
-    sharpWords.width = W * dpr;
-    sharpWords.height = words.canvas.height * dpr;
-    const clean = sharpWords.getContext('2d')!;
-    clean.scale(dpr, dpr);
-    clean.font = words.font;
-    clean.textAlign = 'center';
-    clean.textBaseline = 'middle';
-    clean.fillStyle = '#fff';
-    WORDS.forEach((text, i) => clean.fillText(text, W / 2, words.canvas.height / 2 + (i - 0.5) * size * 0.92));
+    const columns = phone ? 22 : 32;
+    const to = comb(inLogo.points, columns);
+    const from = comb(
+      to.map((_, i) => crumbs[i % crumbs.length]),
+      columns,
+    );
+    shards = from.map((crumb, i) => ({
+      ...crumb,
+      ...{ bx: to[i].x + place.x, by: to[i].y + place.y },
+      ...{ part: null, off: 0, lasts: CRUMBLE, ink: 0, hopX: 0, hopY: 0, spin: 0, ox: 0, oy: 0 },
+      glow: random() < 0.4 ? GLOW[random() < 0.5 ? 1 : 2] : 0,
+    }));
+    if (still || act) return; // no book on show, so nothing to tear
+    try {
+      crowd ??= triangles(TINTS);
+    } catch {
+      crowd = null; // the shards are then drawn as paths
+    }
 
-    wordsTop = Math.round(H * 0.5 - words.canvas.height / 2);
-    // the pieces land on the line that carries the dates
-    const floor = line.bottom - r.top - 8;
-    const count = Math.max(inWords.points.length, inLogo.points.length);
-    shards = Array.from({ length: count }, (_, i) => {
-      const a = inWords.points[Math.floor((i * inWords.points.length) / count)];
-      const b = inLogo.points[Math.floor((i * inLogo.points.length) / count)];
-      return {
-        ax: a[0],
-        ay: a[1] + wordsTop,
-        bx: b[0] + place.x,
-        by: b[1] + place.y,
-        s1: inWords.step * (0.62 + random() * 0.55),
-        s2: inLogo.step * 0.85,
-        fx: a[0] + (random() - 0.5) * W * 0.16,
-        fy: floor - random() * random() * 90,
-        rot: random() * 6.3,
-        spin: (random() - 0.5) * 9,
-        colour: random() < 0.3 ? (random() < 0.5 ? 1 : 2) : 0,
-        corners: [random() * 2, 2 + random() * 1.6, 4 + random() * 1.6],
-        delay: random() * 0.4,
-        ox: 0,
-        oy: 0,
-      };
+    let landsAt = 0;
+    const pieces = await tearBook({
+      ...{ w: bw, h: bh, x: book.left - r.left + bw / 2, y: book.top - r.top + bh / 2, scale: Math.max(1.5, dpr) },
+      ...{ bite: phone ? 25 : 34, throwX: W * (phone ? 0.2 : 0.24), throwY: H * 0.24, random },
+      figures: () => {
+        const { at, open } = landBook(loader, TURNS);
+        landsAt = at;
+        return open.map((i) => figures[i]);
+      },
     });
+    if (mine !== builds || act) return;
+    const heading = new Map<Part, { x: number; y: number; n: number }>();
+    for (const p of shards) {
+      const { part, ink, flakes } = pieces.find(p.x, p.y);
+      const early = flakes > 0 && random() < 0.6; // paper dust from the first tears
+      const angle = random() * 6.3;
+      const far = early ? (0.04 + random() * 0.12) * W : random() * 26;
+      p.part = part;
+      p.ink = ink;
+      p.off = early ? flakes : part.gone + random() * 0.16;
+      p.lasts = early ? LANDED - flakes - random() * 0.7 : CRUMBLE;
+      p.hopX = Math.cos(angle) * far;
+      p.hopY = Math.sin(angle) * far;
+      p.spin = (random() - 0.5) * (early ? 14 : 3);
+      if (early) continue;
+      const h = heading.get(part) ?? { x: 0, y: 0, n: 0 };
+      heading.set(part, { x: h.x + p.bx, y: h.y + p.by, n: h.n + 1 });
+    }
+    heading.forEach((h, part) => (part.goal = { x: h.x / h.n, y: h.y / h.n }));
+    torn = pieces;
+    begin = Math.max(performance.now(), landsAt);
+    clearTimeout(slow);
   }
 
   function drawHearts(now: number, alpha: number) {
@@ -212,80 +246,71 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     }
   }
 
-  /** Where a shard is at second t of the opening, before the pointer pushes it. */
-  function pose(p: Shard, t: number, now: number) {
-    if (t < 2.1 + p.delay) {
-      const shake = Math.max(0, t - 1.3) * 1.5;
-      return {
-        x: p.ax + Math.sin(now / 40 + p.rot * 9) * shake,
-        y: p.ay + Math.cos(now / 37 + p.rot * 5) * shake,
-        rot: p.rot,
-        size: p.s1,
-        colour: 0,
-      };
-    }
-    if (t < 3.5 + p.delay) {
-      const u = clamp((t - 2.1 - p.delay) / 1.05);
-      return {
-        x: p.ax + (p.fx - p.ax) * u * u,
-        y: p.ay + (p.fy - p.ay) * u * u,
-        rot: p.rot + p.spin * u,
-        size: p.s1,
-        colour: u > 0.3 ? p.colour : 0,
-      };
-    }
-    const u = clamp((t - 3.5 - p.delay) / 1.8);
-    const e = ease(u);
-    return {
-      x: p.fx + (p.bx - p.fx) * e,
-      y: p.fy + (p.by - p.fy) * e - Math.sin(Math.PI * u) * 110,
-      rot: p.rot + p.spin * (1 - e),
-      size: p.s1 + (p.s2 - p.s1) * e,
-      colour: u < 0.97 ? p.colour : 0,
-    };
-  }
-
   function frame(now: number) {
-    // on a slow connection the dates are already up, so go straight to the logo
-    if (!started) started = late ? now - (READ + 3.5) * 1000 : now;
-    const t = still || !shards.length ? REST : clock(now);
     g!.clearRect(0, 0, W, H);
-    drawHearts(still ? 9000 : now, clamp((t - 4) / 1.5));
-    if (t > 3.1) enter('land');
-    else if (t > 1.9) enter('fall');
+    // a frame that comes late, or a tab that was hidden, must not make the book skip a part of its end
+    if (torn && begin && now > begin) begin += Math.max(0, now - Math.max(last, begin) - LATE);
+    last = now;
+    if (!begin && !act && !still) return; // the pages are still turning
+    if (!begin) begin = now - SHARP * 1000; // there was no book to tear: the logo just fades in
+    const t = still ? REST : (now - begin) / 1000;
+    drawHearts(still ? 9000 : now, clamp((t - LANDED) / 1.5));
 
-    // once the shards have landed, the sharp logo takes over and only disturbed shards are drawn
-    const logoAlpha = clamp((t - 5.5) / 0.7);
-    if (logoAlpha > 0 && shards.length) {
+    // once the shards are in place, the sharp logo takes over and only disturbed shards are drawn
+    const logoAlpha = clamp((t - SHARP) / 0.5);
+    if (logoAlpha > 0 && logo.naturalWidth) {
       g!.globalAlpha = logoAlpha;
       g!.drawImage(sharpLogo, place.x, place.y, place.w, place.h);
       g!.globalAlpha = 1;
       drawPetals(still ? 4000 : now, logoAlpha);
     }
-
-    const wordsAlpha = clamp((now - started) / 600) * (1 - clamp((t - 1.7) / 0.4));
-    if (wordsAlpha > 0 && shards.length) {
-      g!.globalAlpha = wordsAlpha;
-      g!.drawImage(sharpWords, 0, wordsTop, W, sharpWords.height / dpr);
-      g!.globalAlpha = 1;
+    if (logoAlpha === 1) {
+      torn = null;
+      crowd?.free();
+      crowd = null;
     }
+    if (torn && t >= 0) torn.draw(g!, t, dpr, fit);
+    if (t > DATES || !torn) enter('land');
+    else if (t >= 0) enter('burst');
 
-    // small batches: one huge path is slow on integrated graphics
-    const batches: { path: Path2D; size: number }[][] = COLOURS.map(() => []);
     const holes: Shard[] = [];
     const reach = Math.max(54, W * 0.06);
-    // while the words are whole, the shards inside them stay hidden
-    for (const p of t <= 1.7 ? [] : shards) {
-      const at = pose(p, t, now);
-      let { x, y, rot, colour } = at;
-      const { size } = at;
+    for (const list of outlines) list.length = 0;
+    for (const p of shards) {
+      let x = p.bx;
+      let y = p.by;
+      let a = fit;
+      let b = 0;
+      let c = 0;
+      let d = fit;
+      let rot = 0;
+      let tint = 0;
+      if (logoAlpha < 1) {
+        // on its way: first it moves as a part of its piece, then it turns away to its own place
+        if (!torn || !p.part || t < Math.min(p.off, p.part.gone)) continue;
+        const m = p.part.now;
+        const u = clamp((t - p.off) / p.lasts);
+        const k = inOut(u);
+        const hop = Math.sin(Math.PI * u);
+        const rx = p.x - p.part.x;
+        const ry = p.y - p.part.y;
+        x = (m.x + m.a * rx + m.c * ry) * (1 - k) + p.bx * k + p.hopX * hop;
+        y = (m.y + m.b * rx + m.d * ry) * (1 - k) + p.by * k + p.hopY * hop;
+        const whole = 1.1 * (1 - k); // a touch larger than it was cut, or hairlines show between neighbours
+        a = m.a * whole + fit * k;
+        b = m.b * whole;
+        c = m.c * whole;
+        d = m.d * whole + fit * k;
+        rot = p.spin * hop;
+        tint = p.ink * (STEPS + 1) + Math.ceil(clamp((k - 0.3) / 0.7) * STEPS);
+      }
       const dx = x - pointer.x;
       const dy = y - pointer.y;
-      const d = Math.hypot(dx, dy);
-      if (d < reach) {
-        const force = (1 - d / reach) * 3.2;
-        p.ox += (dx / (d || 1)) * force;
-        p.oy += (dy / (d || 1)) * force;
+      const far = Math.hypot(dx, dy);
+      if (far < reach) {
+        const force = (1 - far / reach) * 3.2;
+        p.ox += (dx / (far || 1)) * force;
+        p.oy += (dy / (far || 1)) * force;
       }
       p.ox *= 0.93;
       p.oy *= 0.93;
@@ -293,36 +318,43 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       if (logoAlpha === 1) {
         if (moved <= 0.9) continue;
         holes.push(p);
-        if (moved > 5) colour = p.colour;
-        rot += p.ox * 0.06;
+        if (moved > 5) tint = p.glow;
+        rot = p.ox * 0.06;
       }
       x += p.ox;
       y += p.oy;
-
-      const list = batches[colour];
-      let batch = list[list.length - 1];
-      if (!batch || batch.size > 40) list.push((batch = { path: new Path2D(), size: 0 }));
-      batch.size++;
-      p.corners.forEach((c, i) =>
-        batch.path[i ? 'lineTo' : 'moveTo'](x + Math.cos(rot + c) * size, y + Math.sin(rot + c) * size),
-      );
-      batch.path.closePath();
+      const cos = Math.cos(rot);
+      const sin = Math.sin(rot);
+      for (let i = 0; i < 6; i += 2) {
+        const ux = a * p.corners[i] + c * p.corners[i + 1];
+        const uy = b * p.corners[i] + d * p.corners[i + 1];
+        outlines[tint].push(x + ux * cos - uy * sin, y + ux * sin + uy * cos);
+      }
     }
 
     if (holes.length) {
       g!.globalCompositeOperation = 'destination-out';
       g!.beginPath();
       for (const p of holes) {
-        const r = p.s2 * 1.05;
-        g!.moveTo(p.bx + r, p.by);
-        g!.arc(p.bx, p.by, r, 0, 7);
+        g!.moveTo(p.bx + gap, p.by);
+        g!.arc(p.bx, p.by, gap, 0, 7);
       }
       g!.fill();
       g!.globalCompositeOperation = 'source-over';
     }
-    batches.forEach((list, i) => {
-      g!.fillStyle = COLOURS[i];
-      list.forEach((b) => g!.fill(b.path));
+    if (crowd?.draw(g!, outlines, W, H)) return;
+    // eight neighbours to a path: integrated graphics are three times slower with forty, or with one
+    outlines.forEach((list, tint) => {
+      g!.fillStyle = TINTS[tint];
+      for (let i = 0; i < list.length;) {
+        g!.beginPath();
+        for (const end = Math.min(list.length, i + 48); i < end; i += 6) {
+          g!.moveTo(list[i], list[i + 1]);
+          g!.lineTo(list[i + 2], list[i + 3]);
+          g!.lineTo(list[i + 4], list[i + 5]);
+        }
+        g!.fill();
+      }
     });
   }
 
@@ -339,6 +371,9 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   section.addEventListener('pointercancel', leave, { signal });
   section.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && leave(), { signal });
 
+  // the graphics of a browser can start over at any time, and every canvas is empty then
+  canvas.addEventListener('contextrestored', () => measure().then(() => still && frame(1)), { signal });
+
   let raf = 0;
   const loop = (now: number) => {
     frame(now);
@@ -346,38 +381,63 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   };
   const io = new IntersectionObserver((entries) => {
     cancelAnimationFrame(raf);
-    if (entries[entries.length - 1].isIntersecting) raf = requestAnimationFrame(loop);
+    // the first report after a reload can be out of date, so look where the hero really is
+    const { top, bottom } = section.getBoundingClientRect();
+    if (entries[entries.length - 1].isIntersecting || (bottom > 0 && top < innerHeight))
+      raf = requestAnimationFrame(loop);
+    else {
+      enter('land'); // opened further down the page, or scrolled on: nobody is watching the book
+      if (torn) begin = performance.now() - REST * 1000;
+      torn = null;
+    }
   });
+
+  // never keep anyone waiting longer than this for the dates. A tab in the background is not waiting
+  let slow: ReturnType<typeof setTimeout>;
+  const patience = () => {
+    clearTimeout(slow);
+    if (!document.hidden && !torn && !act) slow = setTimeout(() => enter('land'), PATIENCE);
+  };
+  patience();
+  document.addEventListener('visibilitychange', patience, { signal });
+
+  // whatever goes wrong, the page goes on: a second try, and then without the book
+  const measure = () =>
+    build()
+      .catch(() => build())
+      .catch((error) => {
+        console.warn('The opening was skipped:', error);
+        enter('land');
+      });
 
   let timer: ReturnType<typeof setTimeout>;
-  const ro = new ResizeObserver(() => {
+  const resized = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
+    timer = setTimeout(async () => {
+      if (torn && act) return resized(); // let the book finish first
       const r = canvas.getBoundingClientRect();
       if (Math.round(r.width) === W && Math.round(r.height) === H) return;
-      build();
+      await measure();
       if (still) frame(1);
     }, 120);
-  });
+  };
+  const ro = new ResizeObserver(resized);
 
-  const slow = setTimeout(() => {
-    late = true;
-    enter('land');
-  }, 4000);
-  const start = () => {
+  const start = async () => {
     if (signal.aborted) return;
-    clearTimeout(slow);
-    build();
+    if (!still) io.observe(section);
+    await measure();
+    if (signal.aborted) return;
     ro.observe(canvas);
     if (still) frame(1);
-    else io.observe(section);
   };
-  const family = getComputedStyle(document.documentElement).getPropertyValue('--font-serif');
   logo.src = LOGO_SRC;
-  Promise.allSettled([logo.decode(), document.fonts?.load(`italic 100px ${family}`, WORDS.join(''))]).then(start);
+  if (!still) figures.forEach((figure, i) => (figure.src = `/assets/${PAGES[i]}.svg`));
+  Promise.allSettled([logo, ...(still ? [] : figures)].map((image) => image.decode())).then(start);
 
   return () => {
     events.abort();
+    crowd?.free();
     clearTimeout(slow);
     clearTimeout(timer);
     cancelAnimationFrame(raf);

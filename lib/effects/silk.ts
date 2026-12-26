@@ -39,23 +39,33 @@ export function mountSilk(canvas: HTMLCanvasElement) {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
     return shader;
   };
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  gl.useProgram(program);
+  let uSize: WebGLUniformLocation | null;
+  let uTime: WebGLUniformLocation | null;
+  let uScroll: WebGLUniformLocation | null;
+  const setup = () => {
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(program);
+    gl.useProgram(program);
 
-  // one triangle that covers the screen
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    // one triangle that covers the screen
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, 'p');
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
-  const uSize = gl.getUniformLocation(program, 'r');
-  const uTime = gl.getUniformLocation(program, 't');
-  const uScroll = gl.getUniformLocation(program, 's');
+    uSize = gl.getUniformLocation(program, 'r');
+    uTime = gl.getUniformLocation(program, 't');
+    uScroll = gl.getUniformLocation(program, 's');
+    return () => {
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    };
+  };
+  let clear = setup();
 
   const draw = (now: number) => {
     gl.uniform2f(uSize, canvas.width, canvas.height);
@@ -89,6 +99,19 @@ export function mountSilk(canvas: HTMLCanvasElement) {
     raf = requestAnimationFrame(loop);
   };
   const onScroll = () => draw(0);
+  // when the graphics of the browser start over, the CSS gradient fills in until the folds can be drawn again
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    canvas.style.display = 'none';
+  };
+  const onRestored = () => {
+    clear = setup();
+    canvas.style.display = '';
+    width = 0;
+    resize();
+  };
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
 
   resize();
   addEventListener('resize', resize);
@@ -99,7 +122,8 @@ export function mountSilk(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
     removeEventListener('scroll', onScroll);
-    gl.deleteBuffer(buffer);
-    gl.deleteProgram(program);
+    canvas.removeEventListener('webglcontextlost', onLost);
+    canvas.removeEventListener('webglcontextrestored', onRestored);
+    clear();
   };
 }

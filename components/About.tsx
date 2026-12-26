@@ -1,10 +1,9 @@
-import { books } from '@/content/uphoria';
+import Artists from './Artists';
 import Countdown from './Countdown';
 import PhotoReel from './PhotoReel';
 import Porthole from './Porthole';
 
 export default function About() {
-  const competitions = books.reduce((n, b) => n + b.events.length, 0);
   return (
     <section className="about" id="about">
       <div className="wrap split">
@@ -26,16 +25,13 @@ export default function About() {
             </div>
             <div>
               <dt>Competitions</dt>
-              <dd>{competitions}</dd>
-            </div>
-            <div>
-              <dt>Art forms</dt>
-              <dd>{books.length}</dd>
+              <dd>50+</dd>
             </div>
           </dl>
         </div>
       </div>
       <Countdown />
+      <Artists />
       <div className="reel-head wrap rv">
         <h3>Earlier chapters</h3>
       </div>

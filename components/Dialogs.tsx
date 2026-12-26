@@ -89,8 +89,7 @@ function Rows({ rows, open }: { rows: (Row & { date?: string })[]; open?: boolea
       {rows.map((r) => (
         <li key={`${r.name} ${r.when}`}>
           <b>{r.name}</b>
-          <span>{r.about}</span>
-          {r.venue && <span className="place">{r.venue}</span>}
+          {r.about && <span>{r.about}</span>}
           <em>
             {r.date && <strong>{r.date}</strong>}
             {r.when}
@@ -116,7 +115,7 @@ function BookPages({ index }: { index: number }) {
         <Rows rows={rows} open />
         <div className="foot">
           <button className="btn dark" onClick={() => openBook((index + 1) % books.length)}>
-            Next book
+            {index + 1 < books.length ? 'Next book' : 'Back to the first book'}
           </button>
         </div>
       </div>
@@ -130,8 +129,7 @@ function DayPages({ index }: { index: number }) {
   const { day, date, artist, night } = days[index];
   const nightRows = night.map((n) => ({
     name: n.name === 'Artist' && artist ? artist : n.name,
-    about: n.about,
-    venue: '',
+    about: n.about === 'Main stage' ? '' : n.about,
     when: timeRange(n.from, n.to),
   }));
   return (
@@ -152,7 +150,7 @@ function DayPages({ index }: { index: number }) {
         <Rows rows={nightRows} />
         <div className="foot">
           <button className="btn dark" onClick={() => openDay((index + 1) % days.length)}>
-            Next day
+            {index + 1 < days.length ? 'Next day' : 'Back to day 1'}
           </button>
         </div>
       </div>
@@ -167,7 +165,7 @@ export function DayButton({ day }: { day: number }) {
       aria-label={`See the schedule for ${days[day].day} ${days[day].date} February`}
       onClick={() => openDay(day)}
     >
-      See the schedule
+      <span>See the </span>schedule
     </button>
   );
 }

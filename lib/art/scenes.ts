@@ -1,71 +1,10 @@
 import { PETAL } from './covers';
 
-/* The two big scenes. Only server components import this file, so the seeded drawing never reaches the browser bundle. */
+/* The hostel scene. Only server components import this file, so the seeded drawing never reaches the browser bundle. */
 
-/* seeded random so the crowd never changes between visits */
-let s = 7;
+/* seeded random so the windows and stars never change between visits */
+let s = 2790506169;
 const R = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-
-/* one panorama, torn into three tickets: the moon fills up as the nights go on */
-const W = 1200,
-  crowd: string[] = [];
-for (let row = 0; row < 3; row++) {
-  const y = 300 + row * 30,
-    col = ['#730320', '#51011f', '#25000f'][row];
-  let d = '';
-  for (let x = -20; x < W + 30; x += 25 + R() * 14) {
-    const h = y + R() * 14,
-      r = 10 + row * 2.5 + R() * 2;
-    d += `M${x - r} ${h}a${r} ${r * 1.15} 0 1 1 ${2 * r} 0a${r} ${r * 1.15} 0 1 1 ${-2 * r} 0M${x - r * 2} ${h + 60}q0-${46} ${r * 2}-46t${r * 2} 46v60h${-4 * r}z`;
-    if (R() < 0.3) {
-      const k = R() < 0.5 ? -1 : 1,
-        a = 34 + R() * 26,
-        X = x + k * r * 1.5;
-      d += `M${X - 4} ${h + 30}q${k * 9}-${a * 0.7} ${k * 3}-${a}q4-9 9-1q3 ${a * 0.5} 3 ${a + 8}z`;
-    }
-  }
-  crowd.push(`<path fill="${col}" d="${d}"/>`);
-}
-const beams = (i: number) => {
-  const x = i * 400 + 200;
-  return [-150, -60, 60, 150]
-    .map(
-      (o, k) =>
-        `<path fill="#fba64c" opacity="${0.13 + (k % 2) * 0.08}" d="M${x + o * 0.55 - 5} 196l${o * (i === 1 ? -0.9 : 0.7) - 38}-196h76l${-(o * (i === 1 ? -0.9 : 0.7)) - 28} 196z"/>`,
-    )
-    .join('');
-};
-const moon = (i: number) => {
-  const x = i * 400 + 200,
-    m = [
-      `M${x + 8} 58a42 42 0 1 0 0 84 34 42 0 0 1 0-84z`,
-      `M${x} 58a42 42 0 1 0 0 84z`,
-      `M${x - 42} 100a42 42 0 1 0 84 0a42 42 0 1 0-84 0z`,
-    ][i];
-  return `<path fill="#fff" d="${m}"/>`;
-};
-const stage = (i: number) => {
-  const x = i * 400 + 200;
-  return (
-    `<path fill="#a40733" d="M${x - 150} 300V214q150-34 300 0v86z"/><path fill="#c71c2c" d="M${x - 126} 300v-72q126-26 252 0v72z"/><path fill="#f35824" d="M${x - 92} 300v-56q92-18 184 0v56z"/><path fill="#25000f" d="M${x - 170} 300h340v14h-340z"/>` +
-    [
-      [-46, 0],
-      [0, 1],
-      [48, 0],
-    ]
-      .map(
-        ([o, c]) =>
-          `<g fill="#25000f" transform="translate(${x + o} 300)"><circle cy="-${c ? 47 : 40}" r="6.5"/><path d="M-8 0l2-${c ? 38 : 31}q6-5 12 0l2 ${c ? 38 : 31}z"/>${c ? '<path d="M4-34l15-14 3 3-15 18z"/>' : '<path d="M-14-19l28-7 1 5-28 8z"/>'}</g>`,
-      )
-      .join('')
-  );
-};
-const pano =
-  [0, 1, 2].map((i) => beams(i) + moon(i) + stage(i)).join('') +
-  `<path d="M-10 176C120 120 210 210 330 170S560 96 700 168 940 210 1210 120" fill="none" stroke="#fff" stroke-width="4"/>` +
-  crowd.join('');
-export const nightSvg = (i: number) =>
-  `<svg viewBox="${i * 400} 0 400 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pano}</svg>`;
 
 /* the hostel: the boy from the logo sits on the roof, the girl writes under a tree, petals travel between them */
 export const HOSTEL = (() => {
