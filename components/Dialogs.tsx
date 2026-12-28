@@ -146,7 +146,7 @@ function DayPages({ index }: { index: number }) {
           Day {index + 1} of {days.length}
         </p>
         <Rows rows={eventsOn(index)} open />
-        <h3>After dark</h3>
+        <h3>The night chapter</h3>
         <Rows rows={nightRows} />
         <div className="foot">
           <button className="btn dark" onClick={() => openDay((index + 1) % days.length)}>

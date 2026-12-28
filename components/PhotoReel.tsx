@@ -20,7 +20,6 @@ export default function PhotoReel() {
             sizes="(max-width: 860px) 330px, 570px"
             alt={p.caption}
           />
-          <figcaption>{p.caption}</figcaption>
         </figure>
       ))}
     </div>

@@ -1,11 +1,11 @@
 import { HEART, PETAL } from '@/lib/art/covers';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
-import { crumble, CRUMBLE, inOut, landBook, LANDED, PAGES, scratch, tearBook, type Crumb, type Part } from './book';
+import { crumble, inOut, landBook, LANDED, PAGES, scratch, unfurlBook, type Crumb } from './book';
 import { triangles, type Triangles } from './triangles';
 
 const TURNS = 3; // the book turns at least this many pages
-const DATES = 2.2; // seconds after the last page has landed when the dates start to drop
-const SHARP = LANDED - 0.2; // when the real logo fades in over the shards
+const DATES = 1.95; // seconds after the last page has landed when the dates start to drop
+const SHARP = LANDED - 0.25; // when the real logo fades in over the shards
 const LATE = 50; // milliseconds a frame may take before the opening waits for it
 const PATIENCE = 7000; // the longest anyone looks at the turning pages
 const REST = 8; // and when everything is at rest
@@ -24,16 +24,17 @@ const TINTS = INKS.flatMap((ink) =>
 );
 const GLOW = [0, TINTS.push('#fba64c') - 1, TINTS.push('#f35824') - 1]; // colours of the shards that the pointer scatters
 
-/** A crumb of the book, and its place in the logo. */
+/** A triangle of the logo, emerging from the story line into its place. */
 type Shard = Crumb & {
   bx: number;
   by: number;
-  /** the piece of the book it is part of, the second it comes off, and how long it then flies */
-  part: Part | null;
+  /** point on the story line where this shard emerges */
+  sx: number;
+  sy: number;
+  /** when the shard emerges from the line, and how long it takes to settle */
   off: number;
   lasts: number;
-  ink: number;
-  /** a detour on the way */
+  /** a sweeping arc on the way to the logo */
   hopX: number;
   hopY: number;
   spin: number;
@@ -53,8 +54,8 @@ function comb<T extends { x: number; y: number }>(points: T[], columns: number) 
 }
 
 /**
- * The hero. The loading book tears up, and its pieces build the Uphoria logo, once. After that the pointer
- * scatters the logo, and the shards find their way back.
+ * The hero. The loading book stays whole and its story lifts off the pages in light and flowing threads
+ * that weave the Uphoria logo. After that the pointer scatters the logo, and the shards find their way back.
  * `onAct` says when to change the rest of the hero: 'burst' as this canvas takes over the book, 'land' as the
  * pieces arrive.
  */
@@ -75,12 +76,12 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   let W = 0;
   let H = 0;
   let place = { x: 0, y: 0, w: 0, h: 0 };
+  let bookCenter = { x: 0, y: 0 };
   let shards: Shard[] = [];
   let fit = 1; // size of a shard in the logo, measured by its size in the book
   let gap = 0; // radius of the hole it leaves there
-  let torn: Awaited<ReturnType<typeof tearBook>> | null = null;
-  let begin = 0; // when the last page has landed and the book starts to tear
-  let builds = 0;
+  let story: ReturnType<typeof unfurlBook> | null = null;
+  let begin = 0; // when the last page has landed and the story begins to lift off the pages
   let last = 0; // the time of the frame before this one
   let pointer = AWAY;
   let act = '';
@@ -113,7 +114,6 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
 
   /** Measures the page and finds a place in the logo for every shard. */
   async function build() {
-    const mine = ++builds;
     const r = canvas.getBoundingClientRect();
     W = Math.round(r.width);
     H = Math.round(r.height);
@@ -131,8 +131,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     const h = Math.round(w / LOGO_RATIO);
     place = { x: (W - w) / 2, y: Math.round(sky + (room - h) / 2), w, h };
     shards = [];
-    torn = null;
-    if (!act) begin = 0; // the size changed before the book was torn: start over
+    story = null;
+    if (!act) begin = 0; // the size changed before the story lifted: start over
     if (!logo.naturalWidth) return enter('land');
 
     sharpLogo = document.createElement('canvas');
@@ -149,6 +149,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
 
     const book = loader.getBoundingClientRect();
     const [bw, bh] = book.width ? [book.width, book.height] : [374, 254];
+    bookCenter = { x: book.left - r.left + bw / 2, y: book.top - r.top + bh / 2 };
     const crumbs = crumble(bw, bh, inLogo.points.length, random);
     const size = Math.sqrt((bw * bh * 2) / crumbs.length); // the short sides of a triangle
     fit = (inLogo.step * 1.37) / size;
@@ -163,47 +164,39 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     shards = from.map((crumb, i) => ({
       ...crumb,
       ...{ bx: to[i].x + place.x, by: to[i].y + place.y },
-      ...{ part: null, off: 0, lasts: CRUMBLE, ink: 0, hopX: 0, hopY: 0, spin: 0, ox: 0, oy: 0 },
+      ...{ sx: 0, sy: 0, off: 0, lasts: 0.9, hopX: 0, hopY: 0, spin: 0, ox: 0, oy: 0 },
       glow: random() < 0.4 ? GLOW[random() < 0.5 ? 1 : 2] : 0,
     }));
-    if (still || act) return; // no book on show, so nothing to tear
+    if (still || act) return; // no book on show, so nothing to unfurl
     try {
       crowd ??= triangles(TINTS);
     } catch {
       crowd = null; // the shards are then drawn as paths
     }
 
-    let landsAt = 0;
-    const pieces = await tearBook({
-      ...{ w: bw, h: bh, x: book.left - r.left + bw / 2, y: book.top - r.top + bh / 2, scale: Math.max(1.5, dpr) },
-      ...{ bite: phone ? 25 : 34, throwX: W * (phone ? 0.2 : 0.24), throwY: H * 0.24, random },
-      figures: () => {
-        const { at, open } = landBook(loader, TURNS);
-        landsAt = at;
-        return open.map((i) => figures[i]);
-      },
+    const { at, open } = landBook(loader, TURNS);
+    story = unfurlBook({
+      w: bw,
+      h: bh,
+      x: bookCenter.x,
+      y: bookCenter.y,
+      scale: Math.max(1.5, dpr),
+      logo: place,
+      figures: open.map((i) => figures[i]),
     });
-    if (mine !== builds || act) return;
-    const heading = new Map<Part, { x: number; y: number; n: number }>();
+
     for (const p of shards) {
-      const { part, ink, flakes } = pieces.find(p.x, p.y);
-      const early = flakes > 0 && random() < 0.6; // paper dust from the first tears
-      const angle = random() * 6.3;
-      const far = early ? (0.04 + random() * 0.12) * W : random() * 26;
-      p.part = part;
-      p.ink = ink;
-      p.off = early ? flakes : part.gone + random() * 0.16;
-      p.lasts = early ? LANDED - flakes - random() * 0.7 : CRUMBLE;
-      p.hopX = Math.cos(angle) * far;
-      p.hopY = Math.sin(angle) * far;
-      p.spin = (random() - 0.5) * (early ? 14 : 3);
-      if (early) continue;
-      const h = heading.get(part) ?? { x: 0, y: 0, n: 0 };
-      heading.set(part, { x: h.x + p.bx, y: h.y + p.by, n: h.n + 1 });
+      const fx = (p.bx - place.x) / place.w;
+      const spawn = story.spawnAt(fx);
+      p.sx = spawn.x;
+      p.sy = spawn.y;
+      p.off = spawn.at + random() * 0.14;
+      p.lasts = Math.min(1.05, Math.max(0.65, SHARP - p.off + random() * 0.12));
+      p.hopX = (random() - 0.5) * 18;
+      p.hopY = (p.by - p.sy) * 0.18 + (random() - 0.5) * 14;
+      p.spin = (random() - 0.5) * 4;
     }
-    heading.forEach((h, part) => (part.goal = { x: h.x / h.n, y: h.y / h.n }));
-    torn = pieces;
-    begin = Math.max(performance.now(), landsAt);
+    begin = Math.max(performance.now(), at);
     clearTimeout(slow);
   }
 
@@ -248,11 +241,11 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
 
   function frame(now: number) {
     g!.clearRect(0, 0, W, H);
-    // a frame that comes late, or a tab that was hidden, must not make the book skip a part of its end
-    if (torn && begin && now > begin) begin += Math.max(0, now - Math.max(last, begin) - LATE);
+    // a frame that comes late, or a tab that was hidden, must not skip the opening
+    if (story && begin && now > begin) begin += Math.max(0, now - Math.max(last, begin) - LATE);
     last = now;
     if (!begin && !act && !still) return; // the pages are still turning
-    if (!begin) begin = now - SHARP * 1000; // there was no book to tear: the logo just fades in
+    if (!begin) begin = now - SHARP * 1000; // there was no book to unfurl: the logo just fades in
     const t = still ? REST : (now - begin) / 1000;
     drawHearts(still ? 9000 : now, clamp((t - LANDED) / 1.5));
 
@@ -265,12 +258,12 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       drawPetals(still ? 4000 : now, logoAlpha);
     }
     if (logoAlpha === 1) {
-      torn = null;
+      story = null;
       crowd?.free();
       crowd = null;
     }
-    if (torn && t >= 0) torn.draw(g!, t, dpr, fit);
-    if (t > DATES || !torn) enter('land');
+    if (story && t >= 0) story.draw(g!, t);
+    if (t > DATES || !story) enter('land');
     else if (t >= 0) enter('burst');
 
     const holes: Shard[] = [];
@@ -280,29 +273,24 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       let x = p.bx;
       let y = p.by;
       let a = fit;
-      let b = 0;
-      let c = 0;
+      const b = 0;
+      const c = 0;
       let d = fit;
       let rot = 0;
       let tint = 0;
       if (logoAlpha < 1) {
-        // on its way: first it moves as a part of its piece, then it turns away to its own place
-        if (!torn || !p.part || t < Math.min(p.off, p.part.gone)) continue;
-        const m = p.part.now;
+        // emerges directly from the passing story line and blooms into its spot in the logo
+        if (!story || t < p.off) continue;
         const u = clamp((t - p.off) / p.lasts);
         const k = inOut(u);
-        const hop = Math.sin(Math.PI * u);
-        const rx = p.x - p.part.x;
-        const ry = p.y - p.part.y;
-        x = (m.x + m.a * rx + m.c * ry) * (1 - k) + p.bx * k + p.hopX * hop;
-        y = (m.y + m.b * rx + m.d * ry) * (1 - k) + p.by * k + p.hopY * hop;
-        const whole = 1.1 * (1 - k); // a touch larger than it was cut, or hairlines show between neighbours
-        a = m.a * whole + fit * k;
-        b = m.b * whole;
-        c = m.c * whole;
-        d = m.d * whole + fit * k;
-        rot = p.spin * hop;
-        tint = p.ink * (STEPS + 1) + Math.ceil(clamp((k - 0.3) / 0.7) * STEPS);
+        const arc = Math.sin(Math.PI * u);
+        x = p.sx * (1 - k) + p.bx * k + p.hopX * arc;
+        y = p.sy * (1 - k) + p.by * k + p.hopY * arc;
+        const size = fit * (0.2 + 0.8 * k + 0.22 * arc);
+        a = size;
+        d = size;
+        rot = p.spin * arc;
+        tint = p.glow && k < 0.78 ? p.glow : Math.ceil(clamp(k) * STEPS);
       }
       const dx = x - pointer.x;
       const dy = y - pointer.y;
@@ -387,8 +375,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       raf = requestAnimationFrame(loop);
     else {
       enter('land'); // opened further down the page, or scrolled on: nobody is watching the book
-      if (torn) begin = performance.now() - REST * 1000;
-      torn = null;
+      if (story) begin = performance.now() - REST * 1000;
+      story = null;
     }
   });
 
@@ -396,7 +384,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   let slow: ReturnType<typeof setTimeout>;
   const patience = () => {
     clearTimeout(slow);
-    if (!document.hidden && !torn && !act) slow = setTimeout(() => enter('land'), PATIENCE);
+    if (!document.hidden && !story && !act) slow = setTimeout(() => enter('land'), PATIENCE);
   };
   patience();
   document.addEventListener('visibilitychange', patience, { signal });
@@ -414,7 +402,7 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   const resized = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      if (torn && act) return resized(); // let the book finish first
+      if (story && act) return resized(); // let the book finish first
       const r = canvas.getBoundingClientRect();
       if (Math.round(r.width) === W && Math.round(r.height) === H) return;
       await measure();

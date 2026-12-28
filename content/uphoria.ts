@@ -268,5 +268,4 @@ export const stayFacts = [
   { title: 'Who', text: 'Outstation participants with a college ID', announced: true },
   { title: 'Where', text: 'On campus, subject to availability', announced: true },
   { title: 'Price', text: 'To be announced', announced: false },
-  { title: 'Check-in', text: 'To be announced', announced: false },
 ];
