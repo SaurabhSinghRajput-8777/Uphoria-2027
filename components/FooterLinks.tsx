@@ -37,7 +37,9 @@ export function FooterLinks() {
         </a>
       ))}
       {site.registerUrl ? (
-        <a href={site.registerUrl}>Your story</a>
+        <a href={site.registerUrl} target="_blank" rel="noopener">
+          Your story
+        </a>
       ) : (
         <button
           onClick={() => openNote('Your story starts soon', 'Registrations open soon. Follow Uphoria to hear first.')}

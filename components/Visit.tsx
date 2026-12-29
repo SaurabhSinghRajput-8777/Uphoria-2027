@@ -1,7 +1,6 @@
-import Link from 'next/link';
-import { site } from '@/content/uphoria';
 import Booklet from './Booklet';
 import CampusModel from './CampusModel';
+import { TurnLink } from './Turn';
 
 /** The campus model and the brochure. */
 export default function Visit() {
@@ -12,14 +11,15 @@ export default function Visit() {
         <CampusModel />
         <div className="wrap">
           <div className="copy">
-            <h2 className="rv">See the campus before you visit</h2>
-            <p className="rv">
-              Every block, lawn and court, in 3D. Drag to turn it, or take the tour and see it dressed for the fest.
-            </p>
-            <div className="rv">
-              <Link className="btn dark" href="/tour">
-                Start the virtual tour
-              </Link>
+            <h2 className="rv loud">A sneak peek at your February destination.</h2>
+            <p className="rv">Get a glimpse of the place where UPHORIA comes to life.</p>
+            <div className="more rv">
+              <TurnLink className="btn dark" href="/tour">
+                Start the tour
+              </TurnLink>
+              <TurnLink className="link" href="/brochure">
+                Fly over the campus
+              </TurnLink>
             </div>
           </div>
         </div>
@@ -27,16 +27,15 @@ export default function Visit() {
       <div className="wrap brochure" id="brochure">
         <Booklet />
         <div className="copy">
-          <h2 className="rv">The whole fest, in one brochure</h2>
-          <p className="rv">Audience, stages, partner packages and how your brand shows up across the three days.</p>
+          <h2 className="rv loud">Your guide to all things uphoric.</h2>
+          <p className="rv">
+            From the events taking over the campus to the experiences waiting around every corner, find everything you
+            need to know about UPHORIA 2027 in one place.
+          </p>
           <div className="rv">
-            {site.brochureUrl ? (
-              <a className="btn dark" href={site.brochureUrl} download="Uphoria 2027 Brochure.pdf">
-                Download the brochure (47 MB)
-              </a>
-            ) : (
-              <span className="btn off">Brochure coming soon</span>
-            )}
+            <TurnLink className="btn dark" href="/brochure#brochure">
+              View the brochure
+            </TurnLink>
           </div>
         </div>
       </div>

@@ -13,7 +13,7 @@ export default function Artists() {
       <div className="theatre">
         <canvas ref={canvas} aria-hidden="true" />
         <div className="wrap artists-head">
-          <h2 className="rv">Multiple Artists, one main stage</h2>
+          <h2 className="rv">Multiple artists, one main stage</h2>
           <p className="rv">
             They’re already standing behind the curtain. Names coming soon.{' '}
             <a href={site.instagram} target="_blank" rel="noopener">

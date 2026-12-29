@@ -1,22 +1,23 @@
 'use client';
 
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { PAGES } from '@/lib/pages';
 import { RegisterButton } from './Dialogs';
-
-const LINKS = [
-  ['about', 'About'],
-  ['events', 'Events'],
-  ['stay', 'Accommodation'],
-  ['brochure', 'Brochure'],
-];
-const WATCHED = ['top', ...LINKS.map(([id]) => id), 'end'];
+import { TurnLink } from './Turn';
 
 export default function Nav() {
   const [solid, setSolid] = useState(false);
   const [away, setAway] = useState(false);
   const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState('top');
+  const path = usePathname();
+  // the Back button can change the page while the menu is open
+  const [menuOf, setMenuOf] = useState(path);
+  if (menuOf !== path) {
+    setMenuOf(path);
+    setOpen(false);
+  }
 
   useEffect(() => {
     let last = scrollY;
@@ -32,30 +33,39 @@ export default function Nav() {
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('keydown', onKey);
-
-    const spy = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)),
-      { rootMargin: '-45% 0px -50% 0px' },
-    );
-    WATCHED.forEach((id) => {
-      const section = document.getElementById(id);
-      if (section) spy.observe(section);
-    });
     return () => {
       removeEventListener('scroll', onScroll);
       removeEventListener('keydown', onKey);
-      spy.disconnect();
     };
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('menu-open', open);
-    return () => document.documentElement.classList.remove('menu-open');
+    if (!open) return;
+    document.documentElement.classList.add('menu-open');
+    // the page behind the open menu can be neither reached nor read
+    const behind = document.querySelectorAll('main, .onward, footer');
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    // a phone that is turned can leave the size that has this menu
+    const wide = matchMedia('(min-width: 861px)');
+    const close = () => setOpen(false);
+    wide.addEventListener('change', close);
+    return () => {
+      document.documentElement.classList.remove('menu-open');
+      behind.forEach((el) => el.removeAttribute('inert'));
+      wide.removeEventListener('change', close);
+    };
   }, [open]);
 
   return (
-    <header className={['nav', solid && 'solid', away && !open && 'away'].filter(Boolean).join(' ')}>
-      <a className="brand" href="#top" aria-label="Bennett University, Uphoria 2027, back to top">
+    <header
+      className={['nav', solid && 'solid', away && !open && 'away', path !== '/' && 'named'].filter(Boolean).join(' ')}
+    >
+      <TurnLink
+        className="brand"
+        href="/"
+        aria-label="Bennett University, Uphoria 2027, home"
+        onClick={() => setOpen(false)}
+      >
         <Image
           className="uni"
           src="/assets/bennett.webp"
@@ -66,12 +76,18 @@ export default function Nav() {
           loading="eager"
         />
         <Image className="fest" src="/assets/wordmark.svg" width={118} height={40} alt="" loading="eager" />
-      </a>
+      </TurnLink>
       <nav id="menu" aria-label="Main">
-        {LINKS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className={current === id ? 'cur' : undefined} onClick={() => setOpen(false)}>
+        {PAGES.slice(1).map(({ href, label }) => (
+          <TurnLink
+            key={href}
+            href={href}
+            className={path === href ? 'cur' : undefined}
+            aria-current={path === href ? 'page' : undefined}
+            onClick={() => setOpen(false)}
+          >
             {label}
-          </a>
+          </TurnLink>
         ))}
       </nav>
       <RegisterButton className="btn small" />

@@ -1,7 +1,6 @@
-import { site, stayFacts } from '@/content/uphoria';
 import { HOSTEL } from '@/lib/art/scenes';
-import { MailButton } from './Dialogs';
 import HostelScene from './HostelScene';
+import { TurnLink } from './Turn';
 
 export default function Stay() {
   return (
@@ -17,28 +16,16 @@ export default function Stay() {
         />
       </HostelScene>
       <div className="copy">
-        <h2 className="rv">Stay the night</h2>
+        <h2 className="rv loud">Be here for every moment.</h2>
         <p className="rv">
-          The good parts happen after dark. If you’re coming from another city, ask for a bed on campus and walk back
-          from the main stage.
+          Make the most of UPHORIA 2027 with convenient off-campus accommodation options. Stay for a day or for all
+          three, from ₹1,200 per day, with a shuttle to campus.
         </p>
         <div className="rv">
-          <MailButton
-            to={site.stayEmail}
-            subject="Accommodation for Uphoria 2027"
-            pendingTitle="Room requests open soon"
-          >
-            Ask for a room
-          </MailButton>
+          <TurnLink className="btn" href="/stay">
+            View accommodation
+          </TurnLink>
         </div>
-      </div>
-      <div className="wrap keys" id="keys">
-        {stayFacts.map((f) => (
-          <div className={f.announced ? 'key' : 'key tba'} key={f.title}>
-            <h3>{f.title}</h3>
-            <p>{f.text}</p>
-          </div>
-        ))}
       </div>
     </section>
   );

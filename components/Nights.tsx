@@ -34,8 +34,12 @@ export default function Nights() {
     <div className="nights" id="nights">
       <div className="hold">
         <div className="wrap nights-head">
-          <h2 className="rv">Three nights on the main stage</h2>
-          <p className="rv">Every act shakes the sand into a shape of its own.</p>
+          <h2 className="rv loud">February won’t be the same.</h2>
+          <p className="rv">
+            Three nights of madness. Three distinct energies. One stage that brings it all together.
+            <br />
+            Get ready. The lineup is about to change everything.
+          </p>
         </div>
         <ol className="plates" ref={row}>
           {days.map((d, i) => (

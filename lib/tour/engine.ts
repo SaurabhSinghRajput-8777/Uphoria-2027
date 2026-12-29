@@ -25,6 +25,7 @@ function sky() {
       void main(){ vec3 n = normalize(d); float h = n.y;
         vec3 c = mix(vec3(.905,.098,.018), vec3(.57,.012,.025), smoothstep(-.02, .07, h));
         c = mix(c, vec3(.17,.001,.014), smoothstep(.05, .22, h)); c = mix(c, vec3(.051,.0003,.013), smoothstep(.18, .5, h)); c = mix(c, vec3(.019,.0,.005), smoothstep(.45, 1., h));
+        c = mix(vec3(.17,.001,.014), c, smoothstep(-.05, -.004, h)); // past the edge of the land it is as dark as the haze
         vec2 g = vec2(atan(n.z, n.x) * 60., h * 90.); vec2 cell = floor(g); float s = lot(cell);
         c += vec3(1.,.85,.8) * smoothstep(.16, 0., length(fract(g) - .5)) * step(.965, s) * smoothstep(.12, .4, h) * (s - .95) * 18.;
         vec3 moon = normalize(vec3(.86, .36, -.36)); float m = dot(n, moon);

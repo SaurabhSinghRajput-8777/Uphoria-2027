@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from '@/lib/motion';
-import { fillWith } from './gl';
+import { fillWith, release } from './gl';
 
 /* The footer is one piece of dark wine satin with the logo printed on it, so the letters ride on its waves.
    r: canvas size, d: pixels per css pixel, t: seconds, m: pointer (x, y, strength), l: the logo's place (x, y, width, height),
@@ -32,7 +32,11 @@ gl_FragColor=vec4(c,1.);}`;
 export function mountFlag(canvas: HTMLCanvasElement) {
   const panel = canvas.parentElement!;
   const mark = panel.querySelector<HTMLElement>('.endlogo')!;
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    powerPreference: 'low-power',
+  });
   if (!gl) return;
   const still = prefersReducedMotion();
   const picture = new Image();
@@ -127,7 +131,11 @@ export function mountFlag(canvas: HTMLCanvasElement) {
   const onTap = (e: PointerEvent) => {
     onMove(e);
     if (e.pointerType !== 'mouse') pointer.goal = 0;
-    Object.assign(tap, { x: pointer.x, y: pointer.y, at: performance.now() / 1000 });
+    Object.assign(tap, {
+      x: pointer.x,
+      y: pointer.y,
+      at: performance.now() / 1000,
+    });
   };
   const onLeave = () => (pointer.goal = 0);
   const onLost = (e: Event) => {
@@ -157,5 +165,6 @@ export function mountFlag(canvas: HTMLCanvasElement) {
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', start);
     panel.classList.remove('silken');
+    release(gl);
   };
 }

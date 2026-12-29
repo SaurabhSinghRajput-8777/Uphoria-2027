@@ -1,10 +1,12 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
 
 /** Page-wide behaviour: sections rise in as they arrive, buttons fill from where the pointer enters. */
 export default function PageEffects() {
+  const path = usePathname(); // every page brings its own sections
   useEffect(() => {
     const onOver = (e: PointerEvent) => {
       const btn = (e.target as Element | null)?.closest?.<HTMLElement>('.btn');
@@ -32,21 +34,26 @@ export default function PageEffects() {
         (entries) =>
           entries.forEach((e) => {
             if (!e.isIntersecting) return;
-            if (fast && performance.now() - lastAt < 200) e.target.classList.add('now');
+            const turning = 'turn' in document.documentElement.dataset; // the jump to the top is not a quick scroll
+            if (fast && !turning && performance.now() - lastAt < 200) e.target.classList.add('now');
             e.target.classList.add('in');
             reveal?.unobserve(e.target);
           }),
         { rootMargin: '0px 0px -2% 0px' },
       );
-      document.documentElement.classList.add('anim');
-      document.querySelectorAll('.rv').forEach((n) => reveal!.observe(n));
+      const root = document.documentElement;
+      const items = document.querySelectorAll('.rv');
+      // on the first load the words on the screen are already being read: they stay as they are
+      if (!root.classList.contains('anim'))
+        items.forEach((n) => n.getBoundingClientRect().top < innerHeight && n.classList.add('in'));
+      root.classList.add('anim');
+      items.forEach((n) => reveal!.observe(n));
     }
     return () => {
       document.removeEventListener('pointerover', onOver);
       removeEventListener('scroll', onScroll);
       reveal?.disconnect();
-      document.documentElement.classList.remove('anim');
     };
-  }, []);
+  }, [path]);
   return null;
 }

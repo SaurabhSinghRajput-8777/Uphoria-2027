@@ -5,7 +5,7 @@ import './tour.css';
 
 export const metadata: Metadata = {
   title: 'Campus tour | Uphoria 2027',
-  description: `See Bennett University dressed for Uphoria 2027 in 3D: the gate, the stages, food street and the partner lawn. ${site.dates}.`,
+  description: `See Bennett University dressed for Uphoria 2027 in 3D: the gate, the stages, the Melting Pot and the Brand Boulevard. ${site.dates}.`,
 };
 
 export default function TourPage() {

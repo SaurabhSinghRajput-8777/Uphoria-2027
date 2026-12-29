@@ -1,63 +1,36 @@
 import { HEART, PETAL } from '@/lib/art/covers';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
-import { crumble, inOut, landBook, LANDED, PAGES, scratch, unfurlBook, type Crumb } from './book';
-import { triangles, type Triangles } from './triangles';
+import { crumble, landBook, PAGES, scratch, type Crumb } from './book';
+import { FIGURES, LANDED, openStory, PARTS } from './opening';
 
 const TURNS = 3; // the book turns at least this many pages
-const DATES = 1.95; // seconds after the last page has landed when the dates start to drop
-const SHARP = LANDED - 0.25; // when the real logo fades in over the shards
+const DATES = 2.15; // seconds after the last page has landed when the dates start to drop
+const SHARP = LANDED - 0.15; // when the real logo takes over from its parts
 const LATE = 50; // milliseconds a frame may take before the opening waits for it
 const PATIENCE = 7000; // the longest anyone looks at the turning pages
 const REST = 8; // and when everything is at rest
 const LOGO_RATIO = 2.795;
 const LOGO_SRC = '/assets/logo-white.webp';
+let played = false; // the opening plays once; whoever comes back to the home page finds the logo
 const AWAY = { x: -999, y: -999 };
 
-// what the book is made of: paper, paper in the fold, print, cover. In the logo all of it turns white
-const INKS = [0xffffff, 0xecd6db, 0xa40733, 0xab1427];
-const STEPS = 4;
-const TINTS = INKS.flatMap((ink) =>
-  Array.from({ length: STEPS + 1 }, (_, s) => {
-    const part = (shift: number) => Math.round(((ink >> shift) & 255) + (255 - ((ink >> shift) & 255)) * (s / STEPS));
-    return `rgb(${part(16)} ${part(8)} ${part(0)})`;
-  }),
-);
-const GLOW = [0, TINTS.push('#fba64c') - 1, TINTS.push('#f35824') - 1]; // colours of the shards that the pointer scatters
+const TINTS = ['#ffffff', '#fba64c', '#f35824']; // the shards that the pointer scatters
 
-/** A triangle of the logo, emerging from the story line into its place. */
+/** A triangle of the logo. It is only seen while the pointer pushes it out of place. */
 type Shard = Crumb & {
   bx: number;
   by: number;
-  /** point on the story line where this shard emerges */
-  sx: number;
-  sy: number;
-  /** when the shard emerges from the line, and how long it takes to settle */
-  off: number;
-  lasts: number;
-  /** a sweeping arc on the way to the logo */
-  hopX: number;
-  hopY: number;
-  spin: number;
   glow: number;
   /** how far the pointer has pushed it */
   ox: number;
   oy: number;
 };
 
-/** Orders points in columns, each from top to bottom. Two clouds in this order pair up place by place. */
-function comb<T extends { x: number; y: number }>(points: T[], columns: number) {
-  const sorted = [...points].sort((a, b) => a.x - b.x);
-  const size = Math.ceil(sorted.length / columns);
-  return Array.from({ length: columns }, (_, i) =>
-    sorted.slice(i * size, (i + 1) * size).sort((a, b) => a.y - b.y),
-  ).flat();
-}
-
 /**
- * The hero. The loading book stays whole and its story lifts off the pages in light and flowing threads
- * that weave the Uphoria logo. After that the pointer scatters the logo, and the shards find their way back.
- * `onAct` says when to change the rest of the hero: 'burst' as this canvas takes over the book, 'land' as the
- * pieces arrive.
+ * The hero. The people in the loading book step into the logo while a line writes it (see opening.ts). After that the
+ * pointer scatters the logo, and the shards find their way back.
+ * `onAct` says when to change the rest of the hero: 'burst' as this canvas takes over the book, 'land' as the logo is
+ * nearly whole.
  */
 export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onAct: (act: 'burst' | 'land') => void) {
   const g = canvas.getContext('2d');
@@ -71,21 +44,20 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
   const loader = section.querySelector<HTMLElement>('.loader')!;
   const logo = new Image();
   let sharpLogo = document.createElement('canvas');
+  const parts = new Image();
   const figures = PAGES.map(() => new Image());
 
   let W = 0;
   let H = 0;
   let place = { x: 0, y: 0, w: 0, h: 0 };
-  let bookCenter = { x: 0, y: 0 };
   let shards: Shard[] = [];
   let fit = 1; // size of a shard in the logo, measured by its size in the book
   let gap = 0; // radius of the hole it leaves there
-  let story: ReturnType<typeof unfurlBook> | null = null;
-  let begin = 0; // when the last page has landed and the story begins to lift off the pages
+  let story: ReturnType<typeof openStory> | null = null;
+  let begin = 0; // when the last page has landed and the people begin to leave it
   let last = 0; // the time of the frame before this one
   let pointer = AWAY;
   let act = '';
-  let crowd: Triangles = null; // draws the shards while there are thousands of them
   const outlines: number[][] = TINTS.map(() => []); // the triangles to draw, by colour
 
   // seeded, so the flight looks the same on every visit
@@ -94,8 +66,10 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
 
   const enter = (next: 'burst' | 'land') => {
     if (act === next || act === 'land') return;
+    if (next === 'land') played = true;
     onAct((act = next));
   };
+  if (played) enter('land');
 
   /** Spreads about `want` points over the painted part of a canvas. */
   function sample(ctx: CanvasRenderingContext2D, want: number) {
@@ -149,53 +123,22 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
 
     const book = loader.getBoundingClientRect();
     const [bw, bh] = book.width ? [book.width, book.height] : [374, 254];
-    bookCenter = { x: book.left - r.left + bw / 2, y: book.top - r.top + bh / 2 };
     const crumbs = crumble(bw, bh, inLogo.points.length, random);
     const size = Math.sqrt((bw * bh * 2) / crumbs.length); // the short sides of a triangle
     fit = (inLogo.step * 1.37) / size;
     gap = inLogo.step * 0.89;
-
-    const columns = phone ? 22 : 32;
-    const to = comb(inLogo.points, columns);
-    const from = comb(
-      to.map((_, i) => crumbs[i % crumbs.length]),
-      columns,
-    );
-    shards = from.map((crumb, i) => ({
-      ...crumb,
-      ...{ bx: to[i].x + place.x, by: to[i].y + place.y },
-      ...{ sx: 0, sy: 0, off: 0, lasts: 0.9, hopX: 0, hopY: 0, spin: 0, ox: 0, oy: 0 },
-      glow: random() < 0.4 ? GLOW[random() < 0.5 ? 1 : 2] : 0,
+    shards = inLogo.points.map((p, i) => ({
+      ...crumbs[i % crumbs.length],
+      ...{ bx: p.x + place.x, by: p.y + place.y, ox: 0, oy: 0 },
+      glow: random() < 0.4 ? (random() < 0.5 ? 1 : 2) : 0,
     }));
-    if (still || act) return; // no book on show, so nothing to unfurl
-    try {
-      crowd ??= triangles(TINTS);
-    } catch {
-      crowd = null; // the shards are then drawn as paths
-    }
+    if (still || act || !parts.naturalWidth || figures.some((f) => !f.naturalWidth)) return; // the logo just fades in
 
     const { at, open } = landBook(loader, TURNS);
-    story = unfurlBook({
-      w: bw,
-      h: bh,
-      x: bookCenter.x,
-      y: bookCenter.y,
-      scale: Math.max(1.5, dpr),
-      logo: place,
-      figures: open.map((i) => figures[i]),
+    story = openStory({
+      book: { w: bw, h: bh, x: book.left - r.left + bw / 2, y: book.top - r.top + bh / 2 },
+      ...{ place, parts, figures, open, logo: sharpLogo, scale: dpr },
     });
-
-    for (const p of shards) {
-      const fx = (p.bx - place.x) / place.w;
-      const spawn = story.spawnAt(fx);
-      p.sx = spawn.x;
-      p.sy = spawn.y;
-      p.off = spawn.at + random() * 0.14;
-      p.lasts = Math.min(1.05, Math.max(0.65, SHARP - p.off + random() * 0.12));
-      p.hopX = (random() - 0.5) * 18;
-      p.hopY = (p.by - p.sy) * 0.18 + (random() - 0.5) * 14;
-      p.spin = (random() - 0.5) * 4;
-    }
     begin = Math.max(performance.now(), at);
     clearTimeout(slow);
   }
@@ -244,8 +187,8 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     // a frame that comes late, or a tab that was hidden, must not skip the opening
     if (story && begin && now > begin) begin += Math.max(0, now - Math.max(last, begin) - LATE);
     last = now;
-    if (!begin && !act && !still) return; // the pages are still turning
-    if (!begin) begin = now - SHARP * 1000; // there was no book to unfurl: the logo just fades in
+    if (!begin && !act && !still && story) return; // the pages are still turning
+    if (!begin) begin = now - SHARP * 1000; // there was no story to tell: the logo just fades in
     const t = still ? REST : (now - begin) / 1000;
     drawHearts(still ? 9000 : now, clamp((t - LANDED) / 1.5));
 
@@ -257,68 +200,43 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       g!.globalAlpha = 1;
       drawPetals(still ? 4000 : now, logoAlpha);
     }
-    if (logoAlpha === 1) {
-      story = null;
-      crowd?.free();
-      crowd = null;
-    }
-    if (story && t >= 0) story.draw(g!, t);
+    if (logoAlpha === 1) story = null;
+    if (story && t >= 0) story(g!, t);
     if (t > DATES || !story) enter('land');
     else if (t >= 0) enter('burst');
 
     const holes: Shard[] = [];
     const reach = Math.max(54, W * 0.06);
     for (const list of outlines) list.length = 0;
-    for (const p of shards) {
-      let x = p.bx;
-      let y = p.by;
-      let a = fit;
-      const b = 0;
-      const c = 0;
-      let d = fit;
-      let rot = 0;
-      let tint = 0;
-      if (logoAlpha < 1) {
-        // emerges directly from the passing story line and blooms into its spot in the logo
-        if (!story || t < p.off) continue;
-        const u = clamp((t - p.off) / p.lasts);
-        const k = inOut(u);
-        const arc = Math.sin(Math.PI * u);
-        x = p.sx * (1 - k) + p.bx * k + p.hopX * arc;
-        y = p.sy * (1 - k) + p.by * k + p.hopY * arc;
-        const size = fit * (0.2 + 0.8 * k + 0.22 * arc);
-        a = size;
-        d = size;
-        rot = p.spin * arc;
-        tint = p.glow && k < 0.78 ? p.glow : Math.ceil(clamp(k) * STEPS);
-      }
-      const dx = x - pointer.x;
-      const dy = y - pointer.y;
-      const far = Math.hypot(dx, dy);
-      if (far < reach) {
-        const force = (1 - far / reach) * 3.2;
-        p.ox += (dx / (far || 1)) * force;
-        p.oy += (dy / (far || 1)) * force;
-      }
-      p.ox *= 0.93;
-      p.oy *= 0.93;
-      const moved = Math.abs(p.ox) + Math.abs(p.oy);
-      if (logoAlpha === 1) {
+    if (logoAlpha === 1)
+      for (const p of shards) {
+        let x = p.bx;
+        let y = p.by;
+        const dx = x - pointer.x;
+        const dy = y - pointer.y;
+        const far = Math.hypot(dx, dy);
+        if (far < reach) {
+          const force = (1 - far / reach) * 3.2;
+          p.ox += (dx / (far || 1)) * force;
+          p.oy += (dy / (far || 1)) * force;
+        }
+        p.ox *= 0.93;
+        p.oy *= 0.93;
+        const moved = Math.abs(p.ox) + Math.abs(p.oy);
         if (moved <= 0.9) continue;
         holes.push(p);
-        if (moved > 5) tint = p.glow;
-        rot = p.ox * 0.06;
+        const tint = moved > 5 ? p.glow : 0;
+        const rot = p.ox * 0.06;
+        x += p.ox;
+        y += p.oy;
+        const cos = Math.cos(rot);
+        const sin = Math.sin(rot);
+        for (let i = 0; i < 6; i += 2) {
+          const ux = fit * p.corners[i];
+          const uy = fit * p.corners[i + 1];
+          outlines[tint].push(x + ux * cos - uy * sin, y + ux * sin + uy * cos);
+        }
       }
-      x += p.ox;
-      y += p.oy;
-      const cos = Math.cos(rot);
-      const sin = Math.sin(rot);
-      for (let i = 0; i < 6; i += 2) {
-        const ux = a * p.corners[i] + c * p.corners[i + 1];
-        const uy = b * p.corners[i] + d * p.corners[i + 1];
-        outlines[tint].push(x + ux * cos - uy * sin, y + ux * sin + uy * cos);
-      }
-    }
 
     if (holes.length) {
       g!.globalCompositeOperation = 'destination-out';
@@ -330,7 +248,6 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
       g!.fill();
       g!.globalCompositeOperation = 'source-over';
     }
-    if (crowd?.draw(g!, outlines, W, H)) return;
     // eight neighbours to a path: integrated graphics are three times slower with forty, or with one
     outlines.forEach((list, tint) => {
       g!.fillStyle = TINTS[tint];
@@ -420,12 +337,12 @@ export function mountShards(section: HTMLElement, canvas: HTMLCanvasElement, onA
     if (still) frame(1);
   };
   logo.src = LOGO_SRC;
-  if (!still) figures.forEach((figure, i) => (figure.src = `/assets/${PAGES[i]}.svg`));
-  Promise.allSettled([logo, ...(still ? [] : figures)].map((image) => image.decode())).then(start);
+  if (!still) figures.forEach((figure, i) => (figure.src = FIGURES[i]));
+  if (!still) parts.src = PARTS;
+  Promise.allSettled([logo, ...(still ? [] : [parts, ...figures])].map((image) => image.decode())).then(start);
 
   return () => {
     events.abort();
-    crowd?.free();
     clearTimeout(slow);
     clearTimeout(timer);
     cancelAnimationFrame(raf);

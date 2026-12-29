@@ -37,7 +37,8 @@ export default function Countdown() {
   ] as const;
   return (
     <div className="count" id="count" role="timer" aria-label="Time until Uphoria 2027">
-      <p className="rv">The next chapter opens in</p>
+      <h3 className="rv loud">The final seconds of ordinary.</h3>
+      <p className="rv">The extraordinary is closer than you think.</p>
       <div className="digits rv">
         {units.map(([name, value]) => (
           <span key={name}>

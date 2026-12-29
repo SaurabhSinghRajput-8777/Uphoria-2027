@@ -25,6 +25,7 @@ const ramp = (stops: [number, number][], t: number) => {
 
 /** Moves a real campus colour into the logo's palette, keeping how light or dark it was. */
 function festive(r: number, g: number, b: number) {
+  if (((r << 16) | (g << 8) | b) === 0xcec8bc) return rgb(0x40011e); // the land around the campus
   const light = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
   if (GRASS.has((r << 16) | (g << 8) | b)) return mix(rgb(0x51011f), rgb(0x730320), (light - 0.35) * 3);
   if (g > r * 1.06 && g > b * 1.15) {

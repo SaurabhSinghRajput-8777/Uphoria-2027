@@ -2,10 +2,11 @@ import Image from 'next/image';
 import { conveners, enquiry, university } from '@/content/uphoria';
 import Flag from './Flag';
 import { FestDays, FooterLinks } from './FooterLinks';
+import { TurnLink } from './Turn';
 
 const tel = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
 
-/** The convener or co-convener. Without a photo it shows a quiet silhouette. */
+/** The mentor, convener or co-convener. Without a photo it shows a quiet silhouette. */
 function Person({ role, name, phone, photo }: (typeof conveners)[number]) {
   return (
     <li>
@@ -20,8 +21,8 @@ function Person({ role, name, phone, photo }: (typeof conveners)[number]) {
       </span>
       <div>
         <h3>{role}</h3>
-        <b>{name || 'Name'}</b>
-        {phone ? <a href={tel(phone)}>{phone}</a> : <span>Contact number</span>}
+        <b>{name || 'To be announced'}</b>
+        {phone ? <a href={tel(phone)}>{phone}</a> : <span>Number to follow</span>}
       </div>
     </li>
   );
@@ -37,6 +38,16 @@ export default function Footer() {
       <div className="finale">
         <Flag />
         <div className="wrap">
+          <div className="endhead">
+            <h2 className="loud">Every story has its own storytellers.</h2>
+            <div>
+              <b>The People Behind the Story</b>
+              <p>
+                Meet the people behind UPHORIA 2027. For general queries or registration assistance, find the right
+                contact information.
+              </p>
+            </div>
+          </div>
           <div className="endbrand">
             <div
               className="endlogo"
@@ -44,6 +55,9 @@ export default function Footer() {
               aria-label="Bennett University’s Uphoria 2027. Some Stories Never End."
             />
             <FestDays />
+            <p className="endword">
+              <i>To be continued...</i> Until our stories meet again.
+            </p>
           </div>
           <ul className="endpeople">
             {conveners.map((p) => (
@@ -53,8 +67,8 @@ export default function Footer() {
           <address className="enddesk">
             <div>
               <h3>Event registration enquiries</h3>
-              <b>{enquiry.name || 'Name'}</b>
-              {enquiry.phone ? <a href={tel(enquiry.phone)}>{enquiry.phone}</a> : <span>Contact number</span>}
+              <b>{enquiry.name || 'To be announced'}</b>
+              {enquiry.phone ? <a href={tel(enquiry.phone)}>{enquiry.phone}</a> : <span>Number to follow</span>}
             </div>
             <div>
               <h3>Bennett University</h3>
@@ -80,11 +94,11 @@ export default function Footer() {
           {university.address.join(', ').replace('Bennett University, ', '')}
           <br />© 2027 Uphoria, Bennett University
         </p>
-        <a className="endtop" href="#top" aria-label="Back to the beginning">
+        <TurnLink className="endtop" href="/" aria-label="Back to the beginning">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 20V4M5 11l7-7 7 7" />
           </svg>
-        </a>
+        </TurnLink>
       </div>
     </footer>
   );

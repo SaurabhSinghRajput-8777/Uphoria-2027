@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from '@/lib/motion';
 import { dateMask, GRAINS } from './figures';
-import { compile, placesOf } from './gl';
+import { whenCalm } from './calm';
+import { compile, placesOf, release } from './gl';
 
 /* a: where a grain lies, b: where it goes, s: its own chance. m: how far the move is, k: how hard the plate shakes,
    c: middle and half size of the plate, h: the mouse, all in canvas pixels */
@@ -23,7 +24,11 @@ vec3 c=mix(x,y,clamp(length(w)*.95+(v-.8)*.35,0.,1.));c+=max(v-1.,0.)*.5;gl_Frag
 
 /** Sand on one day's card. Returns `show`: 0 spells the date, 1 and up are the acts of that night. */
 export function mountSand(canvas: HTMLCanvasElement, day: number, date: string, sand: [number[], number[]]) {
-  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    premultipliedAlpha: true,
+    powerPreference: 'low-power',
+  });
   const still = prefersReducedMotion();
   const card = canvas.parentElement!;
   const spots: Float32Array[] = []; // worked out once, kept if the graphics are reset
@@ -123,23 +128,23 @@ export function mountSand(canvas: HTMLCanvasElement, day: number, date: string, 
   };
 
   // the figures take a moment to work out, so a worker starts on them well before the card is reached
-  const near = new IntersectionObserver(
-    async (entries) => {
-      if (!entries[entries.length - 1].isIntersecting || !gl) return;
-      near.disconnect();
-      await document.fonts.ready;
-      if (gone) return;
-      worker = new Worker(new URL('./sand.worker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = (e: MessageEvent<Float32Array>) => {
-        spots.push(e.data);
-        if (ready) buffers.push(store(e.data));
-        else start();
-      };
-      worker.postMessage({ day, date: dateMask(date, getComputedStyle(card.querySelector('b')!).fontFamily) });
-    },
-    { rootMargin: '2000px' },
-  );
-  near.observe(canvas);
+  const unwait = whenCalm(canvas, 2000, async () => {
+    if (!gl) return;
+    await document.fonts.ready;
+    if (gone) return;
+    worker = new Worker(new URL('./sand.worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    worker.onmessage = (e: MessageEvent<Float32Array>) => {
+      spots.push(e.data);
+      if (ready) buffers.push(store(e.data));
+      else start();
+    };
+    worker.postMessage({
+      day,
+      date: dateMask(date, getComputedStyle(card.querySelector('b')!).fontFamily),
+    });
+  });
   const look = new IntersectionObserver((entries) => {
     seen = entries[entries.length - 1].isIntersecting;
     run();
@@ -182,13 +187,14 @@ export function mountSand(canvas: HTMLCanvasElement, day: number, date: string, 
       gone = true;
       worker?.terminate();
       cancelAnimationFrame(raf);
-      near.disconnect();
+      unwait();
       look.disconnect();
       size.disconnect();
       card.removeEventListener('pointermove', point);
       card.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', start);
+      release(gl);
     },
   };
 }

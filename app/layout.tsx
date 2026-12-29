@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { site } from '@/content/uphoria';
+import { TurnProvider } from '@/components/Turn';
 import './globals.css';
+import './pages.css';
 
 const serif = localFont({
   variable: '--font-serif',
@@ -39,7 +41,9 @@ export const viewport: Viewport = { themeColor: '#40011e' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`} data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        <TurnProvider>{children}</TurnProvider>
+      </body>
     </html>
   );
 }

@@ -13,6 +13,8 @@ export const HOSTEL = (() => {
     Yt = 214,
     w = 566,
     h = 520;
+  // the sun goes down behind the hills while the page scrolls
+  o += `<g class="sun"><circle cx="790" cy="548" r="142" fill="#f35824" opacity=".28"/><circle cx="790" cy="548" r="98" fill="#fba64c"/></g>`;
   o +=
     `<g class="stars" fill="#fff">` +
     Array.from(
@@ -21,6 +23,8 @@ export const HOSTEL = (() => {
         `<circle cx="${(R() * 1440).toFixed()}" cy="${(R() * 380).toFixed()}" r="${(0.7 + R() * 1.4).toFixed(1)}" opacity="${(0.25 + R() * 0.6).toFixed(2)}"/>`,
     ).join('') +
     '</g>';
+  // the land runs on to both sides, for wide windows
+  o += `<path fill="#5d011e" d="M1 610Q-160 690-400 640V800H1ZM1439 520Q1640 533 1840 570V800H1439Z"/>`;
   o += `<path fill="#5d011e" d="M0 610Q180 520 420 566T900 556 1440 520V800H0Z"/>`;
   o += `<g fill="#4a011f"><path d="M700 640v-96h70v-34h96v70h54v60zM980 640v-64h120v-40h60v104z"/></g>`;
   o += `<path fill="#730320" d="M${X} ${Yt}h${w}v${h}h${-w}z"/><path fill="#8f0b21" d="M${X} ${Yt}h${w}v16h${-w}z"/><path fill="#51011f" d="M${X + w - 74} ${Yt + 16}h74v${h}h-74z"/><path fill="#a40733" d="M${X - 10} ${Yt - 10}h${w + 10}v12h${-w - 10}z"/>`;
@@ -44,6 +48,7 @@ export const HOSTEL = (() => {
     }
   o += `<path fill="#f35824" d="M286 734v-62a24 26 0 0 1 48 0v62z"/><path fill="#fba64c" d="M294 734v-60a16 18 0 0 1 32 0v60z"/>`;
   // ground, tree
+  o += `<path fill="#3d011d" d="M1 726Q-200 742-400 730V800H1ZM1439 706Q1640 678 1840 690V800H1439Z"/>`;
   o += `<path fill="#3d011d" d="M0 726Q360 700 720 728T1440 706V800H0Z"/>`;
   o += '<g class="tree"><g transform="translate(1300 726) scale(.66) translate(-1300 -726)">';
   o += `<path fill="#25000f" d="M1262 724C1280 640 1262 560 1284 470 1240 430 1230 400 1226 380 1250 416 1276 430 1290 436 1296 390 1290 350 1280 320 1306 350 1314 400 1314 430 1340 420 1360 390 1370 366 1368 410 1340 444 1318 470 1312 570 1322 660 1344 724Z"/>`;

@@ -1,20 +1,25 @@
 import { prefersReducedMotion } from '@/lib/motion';
+import { fairModel } from './fair';
+import { release as freeGraphics } from './gl';
+import type { Model } from './campus.worker';
+import { whenCalm } from './calm';
 
 const MODEL = '/assets/campus.bin';
 
 /* The campus plan is turned 58 degrees from the model's own axes; u and n are metres along the plan. */
 const TURN = (58 * Math.PI) / 180;
-const toWorld = (u: number, n: number) => [
+export const toWorld = (u: number, n: number) => [
   u * Math.sin(TURN) + n * Math.cos(TURN),
   n * Math.sin(TURN) - u * Math.cos(TURN),
 ];
 const [CX, CZ] = toWorld(290, 90);
 
-export const PLACES = [
-  { name: 'Gate 1', u: -17, n: 113, y: 14, main: true },
-  { name: 'A-B plaza', u: 338, n: 113, y: 34, main: true },
-  { name: 'N and P lawn', u: 152, n: 94, y: 30, main: false },
-  { name: 'Food street', u: 327, n: -50, y: 20, main: false },
+export const PLACES: { name: string; u: number; n: number; y: number; main: boolean; near?: number }[] = [
+  { name: 'Gate No. 1', u: -17, n: 113, y: 14, main: true },
+  { name: 'A and B Blocks', u: 338, n: 113, y: 34, main: true },
+  { name: 'N and P Blocks', u: 152, n: 94, y: 30, main: false },
+  { name: 'Melting Pot', u: 327, n: -50, y: 20, main: false },
+  { name: 'Cricket Ground', u: 95, n: -72, y: 34, main: true, near: 330 },
   { name: 'Sports complex', u: 553, n: 214, y: 22, main: true },
 ];
 
@@ -27,7 +32,7 @@ void main(){ at = p * box.w + box.xyz - mid; kind = code; gl_Position = view * v
    kind: 0 built, 50 grass, 75 paving, 100 glass, 125 solar panels, 150 trees, plus up to 20 for brightness. */
 const FRAGMENT = `#version 300 es
 precision highp float;
-in vec3 at; flat in float kind; uniform vec3 eye, key; uniform float t; out vec4 o;
+in vec3 at; flat in float kind; uniform vec3 eye, key; uniform float t, tall; out vec4 o;
 const vec3 NIGHT=vec3(.145,0.,.059),PLUM=vec3(.318,.004,.122),CLARET=vec3(.451,.012,.125),ROSE=vec3(.643,.027,.2),EMBER=vec3(.953,.345,.141),LIGHT=vec3(.984,.651,.298);
 float hash(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
@@ -43,43 +48,30 @@ void main(){
   c=mix(c,NIGHT,(1.-smoothstep(-1.,16.,at.y))*.22);
   vec2 plan=vec2(at.x*.848-at.z*.53,at.x*.53+at.z*.848); // metres from the middle, along the campus grid
   vec2 out2=max(abs(plan-vec2(0.,45.))-vec2(315.,205.),0.); float edge=1.-smoothstep(10.,75.,length(out2));
+  // and the Cricket Ground, which lies outside that, stays in sight too
+  edge=max(edge,1.-smoothstep(4.,52.,length(max(abs(plan-vec2(-190.,-162.))-vec2(62.,40.),0.))));
   if(edge<=0.)discard;
+  edge*=min(1.,gl_FragCoord.y/(tall*.18)); // the foot of the picture dissolves
   o=vec4(c*edge,edge);
 }`;
 
-type Model = { box: Float32Array; vertices: Uint16Array; indices: Uint32Array; count: number };
-
-/** campus.bin is a gzip of: vertex count, index count, box, then differences between neighbours, split by byte. */
-async function load(signal: AbortSignal): Promise<Model> {
-  const res = await fetch(MODEL, { signal });
-  if (!res.ok || !res.body) throw new Error(`campus model: ${res.status}`);
-  const raw = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const head = new DataView(raw);
-  const n = head.getUint32(0, true);
-  const count = head.getUint32(4, true);
-  const box = new Float32Array(raw, 8, 4);
-  const bytes = new Uint8Array(raw, 24);
-
-  const vertices = new Uint16Array(n * 4);
-  for (let axis = 0; axis < 4; axis++) {
-    let value = 0;
-    for (let i = 0; i < n; i++) {
-      const at = axis * n + i;
-      value = (value + bytes[at] + (bytes[n * 4 + at] << 8)) & 65535;
-      vertices[i * 4 + axis] = value;
-    }
-  }
-  const from = n * 8;
-  const indices = new Uint32Array(count);
-  let value = 0;
-  for (let i = 0; i < count; i++) {
-    let d = 0;
-    for (let b = 0; b < 4; b++) d |= bytes[from + b * count + i] << (8 * b);
-    value += (d >>> 1) ^ -(d & 1);
-    indices[i] = value;
-  }
-  return { box, vertices, indices, count };
-}
+/** Fetches and unpacks the model in a worker, so the page keeps scrolling meanwhile. */
+const load = (signal: AbortSignal) =>
+  new Promise<Model>((resolve, reject) => {
+    const worker = new Worker(new URL('./campus.worker.ts', import.meta.url), { type: 'module' });
+    const end = () => worker.terminate();
+    signal.addEventListener('abort', end);
+    worker.onmessage = (e: MessageEvent<Model | string>) => {
+      end();
+      if (typeof e.data === 'string') reject(new Error(e.data));
+      else resolve(e.data);
+    };
+    worker.onerror = (e) => {
+      end();
+      reject(new Error(e.message));
+    };
+    worker.postMessage({ url: new URL(MODEL, location.href).href, middle: [CX, CZ] });
+  });
 
 /** Projection times view for a camera at `eye` looking at `target`. Column-major, as WebGL wants it. */
 function camera(eye: number[], target: number[], fov: number, aspect: number, shift: number) {
@@ -109,7 +101,9 @@ function camera(eye: number[], target: number[], fov: number, aspect: number, sh
   return m;
 }
 
+/** Shows the model. `fly(f)` moves the camera: 0 is the whole campus, 1 the first of PLACES, and so on. */
 export function mountCampus(host: HTMLElement) {
+  let at = 0;
   const canvas = host.querySelector('canvas')!;
   const pins = [...host.querySelectorAll<HTMLElement>('.pin')];
   const still = prefersReducedMotion();
@@ -119,15 +113,18 @@ export function mountCampus(host: HTMLElement) {
   let draw: (now: number) => void = () => {};
   let raf = 0;
   let visible = false;
-  let loading = false;
   let angle = innerWidth < 861 ? -0.92 : -0.55; // on a phone, look down the length of the campus
   let push = 0; // speed left over from a drag
   let grabbed: number | null = null;
+  let sharp = 1.5; // pixels per point; goes down on graphics that cannot keep up
 
   async function start() {
-    loading = true;
     const model = await load(signal);
-    gl = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' });
+    gl = canvas.getContext('webgl2', {
+      antialias: true,
+      alpha: true,
+      powerPreference: 'low-power',
+    });
     if (!gl) return;
     const g = gl;
     const program = g.createProgram();
@@ -149,53 +146,88 @@ export function mountCampus(host: HTMLElement) {
     g.bufferData(g.ELEMENT_ARRAY_BUFFER, model.indices, g.STATIC_DRAW);
     const p = g.getAttribLocation(program, 'p');
     const code = g.getAttribLocation(program, 'code');
-    g.enableVertexAttribArray(p);
-    g.vertexAttribPointer(p, 3, g.UNSIGNED_SHORT, true, 8, 0);
-    g.enableVertexAttribArray(code);
-    g.vertexAttribPointer(code, 1, g.UNSIGNED_SHORT, false, 8, 6);
+    const layout = () => {
+      g.enableVertexAttribArray(p);
+      g.vertexAttribPointer(p, 3, g.UNSIGNED_SHORT, true, 8, 0);
+      g.enableVertexAttribArray(code);
+      g.vertexAttribPointer(code, 1, g.UNSIGNED_SHORT, false, 8, 6);
+    };
+    layout();
+    // the stalls and rides are a small model of their own
+    const land = g.createVertexArray();
+    const fair = fairModel(toWorld);
+    g.bindVertexArray(land);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, fair.vertices, g.STATIC_DRAW);
+    layout();
+    g.bindVertexArray(null);
+    const uBox = g.getUniformLocation(program, 'box');
     g.enable(g.DEPTH_TEST);
-    g.uniform4fv(g.getUniformLocation(program, 'box'), model.box);
     g.uniform3f(g.getUniformLocation(program, 'mid'), CX, 0, CZ);
     const uView = g.getUniformLocation(program, 'view');
     const uEye = g.getUniformLocation(program, 'eye');
     const uKey = g.getUniformLocation(program, 'key');
     const uTime = g.getUniformLocation(program, 't');
+    const uTall = g.getUniformLocation(program, 'tall');
 
     draw = (now) => {
       const w = host.clientWidth;
       const h = host.clientHeight;
-      const dpr = Math.min(1.5, devicePixelRatio || 1);
+      const dpr = Math.min(sharp, devicePixelRatio || 1);
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
       }
       const phone = w < 861;
-      const reach = phone ? 1560 : 1320;
-      const lift = phone ? 0.72 : 0.5;
+      const stop = (i: number) => {
+        const place = PLACES[i - 1];
+        if (!place) return [0, phone ? 0 : 60, 0, phone ? 1560 : 1320, phone ? 0.72 : 0.5];
+        const [wx, wz] = toWorld(place.u, place.n);
+        return [wx - CX, 10, wz - CZ, (place.near ?? 560) * (phone ? 1.14 : 1), 0.46];
+      };
+      const from = Math.floor(at);
+      const part = at - from;
+      const goal = stop(Math.min(from + 1, PLACES.length));
+      const [tx, ty, tz, near, lift] = stop(from).map((v, i) => v + (goal[i] - v) * part);
+      // between two places the camera pulls back a little, so the way there can be seen
+      const reach = near + (from ? Math.sin(part * Math.PI) * 170 : 0);
+      const turned = angle + at * 0.34;
       const eye = [
-        Math.sin(angle) * Math.cos(lift) * reach,
-        Math.sin(lift) * reach,
-        Math.cos(angle) * Math.cos(lift) * reach,
+        tx + Math.sin(turned) * Math.cos(lift) * reach,
+        ty + Math.sin(lift) * reach,
+        tz + Math.cos(turned) * Math.cos(lift) * reach,
       ];
       // on a wide screen the campus sits right of the words
-      const view = camera(eye, [0, phone ? 0 : 60, 0], phone ? 0.42 : 0.44, w / h, phone ? 0 : 0.3);
+      const view = camera(
+        eye,
+        [tx, ty, tz],
+        phone ? 0.42 : 0.44,
+        w / h,
+        phone ? 0 : 0.3 * (1 - Math.min(1, at) * 0.75),
+      );
       g.viewport(0, 0, canvas.width, canvas.height);
       g.clearColor(0, 0, 0, 0);
       g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       g.uniformMatrix4fv(uView, false, view);
       g.uniform3fv(uEye, eye);
       // the light follows the camera from over its left shoulder, so one side of every block stays bright
-      g.uniform3f(uKey, Math.sin(angle - 0.95) * 0.76, 0.65, Math.cos(angle - 0.95) * 0.76);
+      g.uniform3f(uKey, Math.sin(turned - 0.95) * 0.76, 0.65, Math.cos(turned - 0.95) * 0.76);
+      g.uniform1f(uTall, canvas.height);
       g.uniform1f(uTime, still ? 0 : now / 1000);
+      g.uniform4fv(uBox, model.box);
       g.drawElements(g.TRIANGLES, model.count, g.UNSIGNED_INT, 0);
+      g.uniform4fv(uBox, fair.box);
+      g.bindVertexArray(land);
+      g.drawArrays(g.TRIANGLES, 0, fair.count);
+      g.bindVertexArray(null);
 
       PLACES.forEach((place, i) => {
         const [wx, wz] = toWorld(place.u, place.n);
         const v = [wx - CX, place.y, wz - CZ];
-        const at = (r: number) => view[r] * v[0] + view[4 + r] * v[1] + view[8 + r] * v[2] + view[12 + r];
-        const x = (at(0) / at(3) / 2 + 0.5) * w;
-        const y = (0.5 - at(1) / at(3) / 2) * h;
-        pins[i].style.visibility = x > 50 && x < w - 50 ? 'visible' : 'hidden';
+        const on = (r: number) => view[r] * v[0] + view[4 + r] * v[1] + view[8 + r] * v[2] + view[12 + r];
+        const x = (on(0) / on(3) / 2 + 0.5) * w;
+        const y = (0.5 - on(1) / on(3) / 2) * h;
+        pins[i].style.visibility = on(3) > 40 && x > 50 && x < w - 50 && y > 90 && y < h ? 'visible' : 'hidden';
         pins[i].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, calc(-100% - 26px))`;
       });
     };
@@ -205,15 +237,29 @@ export function mountCampus(host: HTMLElement) {
   }
 
   let last = 0;
+  let drawn = 0;
+  let drawnAt = -1;
+  let pace = 8; // running average of the time between frames
   const loop = (now: number) => {
-    const dt = Math.min(50, now - last);
+    raf = requestAnimationFrame(loop);
+    const gap = now - last;
     last = now;
+    if (gap < 100) pace += (gap - pace) * 0.04;
+    if (pace > 19 && sharp > 0.8) {
+      sharp = Math.max(0.8, Math.min(sharp, devicePixelRatio || 1) * 0.8);
+      pace = 12; // give the new size a moment before judging it
+    }
+    // the slow sway needs far fewer frames than a flight or a drag
+    const moving = at !== drawnAt || grabbed !== null || Math.abs(push) > 0.00002;
+    if (!moving && now - drawn < 24) return;
+    const dt = Math.min(50, now - drawn);
+    drawn = now;
+    drawnAt = at;
     if (grabbed === null) {
       angle += dt * 0.00005 * Math.cos(now / 9000) + push * dt; // sways gently until someone turns it
       push *= 0.94;
     }
     draw(now);
-    raf = requestAnimationFrame(loop);
   };
 
   host.addEventListener(
@@ -240,17 +286,11 @@ export function mountCampus(host: HTMLElement) {
   host.addEventListener('pointerup', release, { signal });
   host.addEventListener('pointercancel', release, { signal });
 
-  const near = new IntersectionObserver(
-    (entries) => {
-      if (!entries[0].isIntersecting || loading) return;
-      near.disconnect();
-      start().catch((e) => {
-        if (!signal.aborted) console.warn('The campus model did not load.', e);
-      });
-    },
-    { rootMargin: '900px 0px' },
+  const unwait = whenCalm(host, 900, () =>
+    start().catch((e) => {
+      if (!signal.aborted) console.warn('The campus model did not load.', e);
+    }),
   );
-  near.observe(host);
   const seen = new IntersectionObserver((entries) => {
     visible = entries[entries.length - 1].isIntersecting;
     cancelAnimationFrame(raf);
@@ -260,11 +300,17 @@ export function mountCampus(host: HTMLElement) {
   const resized = new ResizeObserver(() => gl && draw(performance.now()));
   resized.observe(host);
 
-  return () => {
+  const fly = (f: number) => {
+    at = Math.max(0, Math.min(PLACES.length, f));
+    if (still && gl) draw(0);
+  };
+  const end = () => {
     stop.abort();
-    near.disconnect();
+    unwait();
     seen.disconnect();
     resized.disconnect();
     cancelAnimationFrame(raf);
+    freeGraphics(gl);
   };
+  return { fly, stop: end };
 }

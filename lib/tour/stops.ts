@@ -1,11 +1,13 @@
 import { books, days } from '@/content/uphoria';
+import { BRANDS, FOOD, RIDES } from '@/lib/fair';
 
 type Point = [x: number, y: number, z: number];
 export type Stop = {
   id: string;
   title: string;
+  line?: string; // a short line under the title
   text: string;
-  events: string[];
+  events: string[]; // or, on the Cricket Ground, what stands there
   eye: Point;
   look: Point;
   via?: Point[]; // the way here from the stop before
@@ -19,8 +21,8 @@ const at = (test: RegExp) => all.filter((e) => test.test(e.venue)).map((e) => e.
 export const STOPS: Stop[] = [
   {
     id: 'gate',
-    title: 'Gate 1',
-    text: 'Every guest walks in under this sign. From here, follow the white thread.',
+    title: 'Gate No. 1',
+    text: 'The first glimpse of what’s to come. Step through the gates, follow the path, and let the UPHORIA experience unfold.',
     events: [],
     eye: [-40, 3.4, 109],
     look: [0, 8.5, 113.5],
@@ -28,7 +30,7 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'blocks',
-    title: 'N and P blocks',
+    title: 'N and P Blocks',
     text: 'Singing, drama, quizzes and poetry fill the halls on both sides of the lawn.',
     events: at(/-(N|P)-/),
     via: [
@@ -40,8 +42,9 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'plaza',
-    title: 'A-B plaza',
-    text: 'The middle of campus, where one open book lets its pages go.',
+    title: 'A and B Blocks',
+    line: 'At the heart of it all.',
+    text: 'Right in the middle of it all, a little piece of imagination comes to life. Take a closer look, turn the page, and discover what awaits.',
     events: at(/-(A|B)-/),
     via: [
       [140, 6, 87],
@@ -53,8 +56,8 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'food',
-    title: 'Food street',
-    text: 'Stalls, long tables and lights overhead. The place everyone comes back to between events.',
+    title: 'Melting Pot',
+    text: 'Where flavours meet, conversations flow and every table has room for one more. A little food, a little laughter, and all the flavours of UPHORIA in one place.',
     events: [],
     via: [
       [290, 11, 113],
@@ -70,7 +73,7 @@ export const STOPS: Stop[] = [
   {
     id: 'c5',
     title: 'C5 Stage',
-    text: 'An open-air stage between the hostels, with windows all around for balconies.',
+    text: 'Between the hostels, surrounded by balconies and familiar faces, C5 is where performances bring the entire campus together.',
     events: at(/^C5/),
     via: [
       [330, 34, 8],
@@ -82,23 +85,37 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'partners',
-    title: 'Partner lawn',
-    text: 'Our idea for brand stalls: a lit lawn on the way to every hostel, with your name on the front.',
-    events: [],
-    via: [[424, 9, 110]],
-    eye: [421, 3.6, 132],
-    look: [420, 6, 170],
+    title: 'The Brand Boulevard',
+    line: 'Where brands meet the experience.',
+    text: 'Explore brand showcases, interactive activities and exciting collaborations that add to the UPHORIA experience.',
+    events: [
+      'Cricket Ground',
+      `${BRANDS.length} brand stalls`,
+      `${FOOD.length} food stalls`,
+      ...Object.values(RIDES).map((r) => r.name),
+      'Activation area',
+    ],
+    via: [
+      [414, 34, 100],
+      [372, 58, 52],
+      [270, 58, -14],
+      [176, 32, -34],
+    ],
+    eye: [126, 11.5, -46],
+    look: [72, 3.4, -84],
+    narrow: [136, 12.5, -43],
   },
   {
     id: 'main',
-    title: 'Main stage',
-    text: 'Three nights inside the German Hangar. Walk in through the main door and the stage is straight ahead.',
+    title: 'The Grand Stage',
+    line: 'The heartbeat of UPHORIA.',
+    text: 'From live music to electrifying performances, the German Hangar is where the energy builds, the crowd comes together and UPHORIA 2027 comes alive.',
     events: [...at(/^German/), ...new Set(days.flatMap((d) => d.night.map((n) => n.name)))],
     via: [
-      [420, 34, 126],
-      [384, 62, 128],
-      [300, 52, 122],
-      [232, 18, 112],
+      [140, 26, -34],
+      [186, 50, 8],
+      [226, 44, 66],
+      [226, 16, 108],
       [203, 4.4, 113],
       [183, 2.7, 113.3],
       [160, 3.2, 113.3],

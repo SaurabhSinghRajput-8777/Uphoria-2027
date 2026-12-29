@@ -1,5 +1,5 @@
 import { clamp, prefersReducedMotion } from '@/lib/motion';
-import { fillWith } from './gl';
+import { fillWith, release } from './gl';
 
 /* A velvet curtain with one opening for each artist. Behind an opening: stage light, haze, and someone standing in it,
    too far out of focus to recognise.
@@ -101,7 +101,10 @@ export function mountCurtain(canvas: HTMLCanvasElement) {
   const section = stage.parentElement!;
   const list = stage.querySelector<HTMLElement>('ol')!;
   const bays = [...list.children] as HTMLElement[];
-  const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    powerPreference: 'low-power',
+  });
   if (!gl) return;
   const still = prefersReducedMotion();
   const events = new AbortController();
@@ -203,5 +206,6 @@ export function mountCurtain(canvas: HTMLCanvasElement) {
     seen.disconnect();
     size.disconnect();
     stage.classList.remove('drawn');
+    release(gl);
   };
 }

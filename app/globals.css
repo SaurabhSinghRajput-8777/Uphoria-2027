@@ -189,6 +189,15 @@ footer > * {
   background: linear-gradient(currentColor, currentColor) 0 calc(100% - 9px) / 100% 1.5px no-repeat;
   transition: background-size 0.5s var(--out);
 }
+.btn:focus-visible::before {
+  clip-path: circle(150% at var(--mx, 20%) var(--my, 100%));
+}
+.btn:focus-visible {
+  color: var(--night);
+}
+.btn.dark:focus-visible {
+  color: var(--base);
+}
 @media (hover: hover) {
   .btn:hover::before {
     clip-path: circle(150% at var(--mx, 20%) var(--my, 100%));
@@ -673,7 +682,9 @@ footer > * {
   padding-inline: var(--pad);
 }
 .count > p {
-  font: italic 400 clamp(26px, 2.6vw, 40px)/1.1 var(--serif);
+  margin-bottom: 22px;
+  font: italic 400 clamp(23px, 2.4vw, 36px)/1.15 var(--serif);
+  text-wrap: balance;
 }
 .digits {
   display: grid;
@@ -691,17 +702,57 @@ footer > * {
   color: #fff;
   font-variant-numeric: lining-nums tabular-nums;
 }
+/* the big lines, set in capitals */
+.loud {
+  text-transform: uppercase;
+}
+h2.loud {
+  font-size: clamp(36px, 4.7vw, 72px);
+  line-height: 1;
+}
+.about .signoff {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--light);
+}
+.count h3 {
+  margin-bottom: 14px;
+  font: 400 clamp(32px, 4vw, 62px)/1.02 var(--serif);
+  text-wrap: balance;
+}
+.visit .copy p + p {
+  margin-top: 10px;
+}
 .reel-head {
   margin-top: clamp(90px, 11vw, 170px);
 }
+/* the red of the artists' cards, as light behind the photos */
+.redlight {
+  background: radial-gradient(
+    75% 60% at 50% 50%,
+    #c4202d,
+    var(--rose) 38%,
+    var(--claret) 68%,
+    var(--plum) 88%,
+    #51011f00
+  );
+  mask-image: linear-gradient(#0000, #000 28%, #000 74%, #0000);
+}
+.about .redlight {
+  inset: auto 0 -70px;
+  height: calc(var(--high) + 330px);
+}
+.about {
+  --high: clamp(290px, 29vw, 440px); /* the photos */
+}
 .reel {
   display: flex;
-  gap: 14px;
-  overflow-x: auto;
+  gap: 16px;
+  overflow: auto hidden;
   scrollbar-width: none;
-  padding: 22px var(--pad) 10px;
+  padding: 44px var(--pad) 64px;
   cursor: grab;
-  align-items: flex-end;
 }
 .reel::-webkit-scrollbar,
 .shelf::-webkit-scrollbar {
@@ -713,21 +764,68 @@ footer > * {
 }
 .reel figure {
   flex: none;
+  border-radius: 6px;
+  box-shadow: 0 26px 44px -18px #25000fe6;
 }
 .reel img {
-  height: clamp(250px, 32vw, 440px);
+  height: var(--high);
   width: auto;
-  max-width: none;
+  max-width: min(78vw, 580px);
+  object-fit: cover;
   pointer-events: none;
-  border-radius: 3px;
+  border-radius: 6px;
 }
-.reel figure:nth-child(3n + 2) img {
-  height: clamp(200px, 25vw, 340px);
+/* the row bends around the visitor, like the round wall on the About page */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reel figure {
+      animation: bend linear both;
+      animation-timeline: view(x);
+    }
+  }
 }
-.reel figcaption {
-  margin-top: 10px;
+@keyframes bend {
+  from {
+    transform: perspective(1200px) rotateY(-22deg);
+  }
+  to {
+    transform: perspective(1200px) rotateY(22deg);
+  }
+}
+/* an artist's picture: the name and the year stand on it. A cut-out gets a stage of its own */
+.performer {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.performer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  background: linear-gradient(#25000f00 50%, #25000fd9 80%, #25000f);
+  pointer-events: none;
+}
+.performer figcaption {
+  position: absolute;
+  z-index: 1;
+  inset: auto 8% 6%;
   font-size: 15px;
-  color: var(--soft);
+  line-height: 1.3;
+  color: var(--light);
+}
+.performer b {
+  display: block;
+  margin-bottom: 4px;
+  font: 400 clamp(23px, 2.3vw, 34px) / 1 var(--serif);
+  color: #fff;
+}
+.star {
+  background: radial-gradient(75% 48% at 50% 34%, #d8392f, var(--rose) 48%, var(--plum));
+}
+.star:nth-child(4n + 3) {
+  background: radial-gradient(75% 48% at 50% 34%, #e0632f, var(--red) 46%, var(--claret));
 }
 
 /* the artist reveal: the stage stays on screen while the curtain opens */
@@ -1085,12 +1183,17 @@ footer > * {
   letter-spacing: 0;
 }
 .plate > button {
-  position: relative;
   margin-top: 18px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 5px;
-  min-height: 32px;
+  min-height: 44px;
+}
+/* the whole card is the button */
+.plate > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 .plate > button:hover {
   color: var(--light);
@@ -1155,20 +1258,24 @@ footer > * {
   30% {
     transform: translate(742px, 340px) rotate(200deg);
   }
-  60% {
-    transform: translate(850px, 500px) rotate(330deg);
+  /* straight down beside the words, then over the ground to the girl */
+  64% {
+    transform: translate(766px, 600px) rotate(360deg);
   }
-  90% {
+  80% {
+    transform: translate(830px, 696px) rotate(460deg);
+  }
+  92% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(1050px, 712px) rotate(640deg);
+    transform: translate(1010px, 716px) rotate(640deg);
   }
 }
 .keys {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
   padding-block: 0 clamp(80px, 9vw, 140px);
 }
@@ -1229,17 +1336,34 @@ footer > * {
   --up: var(--fade-up);
   --down: clamp(90px, 12vw, 200px);
   inset: calc(var(--up) * -1) 0 calc(var(--down) * -1);
-  --fade:
-    linear-gradient(#0000, #0003 25%, #000c 75%, #000) top / 100% calc(var(--up) * 2) no-repeat,
-    /* overlaps its neighbours, or a hairline shows on sharp screens */ linear-gradient(#000 0 0) 0
-      calc(var(--up) * 2 - 4px) / 100% calc(100% - var(--up) * 2 - var(--down) * 2 + 8px) no-repeat,
-    linear-gradient(#000, #000c 25%, #0003 75%, #0000) bottom / 100% calc(var(--down) * 2) no-repeat;
-  -webkit-mask: var(--fade);
-  mask: var(--fade);
-  background:
+  --paint:
     radial-gradient(70% 46% at 100% 100%, var(--ember), #f3582400 75%),
     radial-gradient(60% 40% at 0 0, var(--blood), #8f0b2100 80%),
     linear-gradient(170deg, var(--rose), var(--red) 60%, #b71619);
+  container-type: size;
+  /* the middle is plain paint; only the two strips that dissolve carry a mask, which is slow on a large area */
+  padding-block: calc(var(--up) * 2 - 3px) calc(var(--down) * 2 - 3px);
+  background: var(--paint);
+  background-clip: content-box;
+}
+.visit .bg::before,
+.visit .bg::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--up) * 2);
+  background: var(--paint);
+  background-size: 100% calc(100cqh + max(0px, var(--up) * 2 - 3px) + max(0px, var(--down) * 2 - 3px));
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(#0000, #0003 25%, #000c 75%, #000);
+  mask: linear-gradient(#0000, #0003 25%, #000c 75%, #000);
+}
+.visit .bg::after {
+  inset: auto 0 0;
+  height: calc(var(--down) * 2);
+  background-position: bottom;
+  -webkit-mask: linear-gradient(#000, #000c 25%, #0003 75%, #0000);
+  mask: linear-gradient(#000, #000c 25%, #0003 75%, #0000);
 }
 .brochure {
   display: grid;
@@ -1372,6 +1496,25 @@ footer::before {
 .finale .wrap > * {
   position: relative; /* above the silk */
 }
+.endhead {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 14px clamp(26px, 4vw, 70px);
+}
+.endhead h2 {
+  font-size: clamp(27px, 3vw, 46px);
+}
+.endhead p {
+  margin-top: 6px;
+  max-width: 38em;
+  font-size: 15px;
+}
+.endword {
+  margin-top: 14px;
+  font: 400 clamp(19px, 1.6vw, 24px) / 1.2 var(--serif);
+}
 .endlogo {
   max-width: 560px;
   aspect-ratio: 1800 / 644;
@@ -1467,7 +1610,7 @@ footer::before {
   height: auto;
 }
 .endbase p {
-  font-size: 13px;
+  font-size: 14px;
   text-align: right;
   color: var(--soft);
 }
@@ -1533,6 +1676,18 @@ footer::before {
     color: var(--light);
   }
 }
+/* no room for the desk beside three portraits: it moves below, in a row */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .finale .wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .enddesk {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 22px clamp(40px, 8vw, 100px);
+  }
+}
 @media (max-width: 1100px) {
   .endbase {
     flex-wrap: wrap;
@@ -1559,10 +1714,21 @@ footer::before {
   }
   .enddates {
     flex-wrap: wrap;
-    width: min-content;
+    width: 132px;
     margin: 0;
-    gap: 4px 0.36em;
+    gap: 0;
     font-size: 27px;
+  }
+  .enddates button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    text-decoration: underline var(--glow) 1.5px;
+    text-underline-offset: 6px;
+  }
+  .endpeople div > a,
+  .enddesk a {
+    padding-block: 10px;
   }
   .enddates span {
     margin: 0;
@@ -1592,6 +1758,17 @@ footer::before {
   .endpeople :is(a, div > span) {
     grid-column: 1 / -1;
     margin-top: 4px;
+  }
+  /* the mentor has a row alone, with room for the number beside the photo; the two conveners share the next */
+  .endpeople li:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+    grid-template-rows: auto auto 1fr;
+  }
+  .endpeople li:first-child:nth-last-child(odd) :is(a, div > span) {
+    grid-column: 2;
+  }
+  .endpeople li:first-child:nth-last-child(odd) .endphoto {
+    grid-row: 1 / 4;
   }
   .endphoto {
     grid-row: 1 / 3;
@@ -1626,12 +1803,31 @@ footer::before {
     order: 1;
     grid-column: 1 / -1;
     margin: 0;
-    font-size: 12px;
+    font-size: 14px;
     text-align: left;
   }
 }
 
-@media (hover: hover) {
+@media (max-width: 374px) {
+  .enddesk {
+    grid-template-columns: 1fr;
+  }
+  .endpeople li {
+    grid-template-columns: 44px 1fr;
+    column-gap: 8px;
+  }
+  .endpeople h3 {
+    font-size: 13px;
+    white-space: normal;
+  }
+}
+
+/* the names in the menu of a phone rise in one after another */
+@keyframes name-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
 }
 
 /* dialogs */
@@ -1653,14 +1849,52 @@ html:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
-dialog[open] {
-  animation: open 0.7s var(--out);
+/* they rise in, and sink away again when they close */
+dialog {
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+  transition:
+    opacity 0.24s,
+    transform 0.24s,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
 }
-@keyframes open {
-  from {
+dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.6s;
+  transition-timing-function: var(--out);
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.24s,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open] {
     opacity: 0;
     transform: translateY(40px) scale(0.96);
   }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+main:focus {
+  outline: none; /* takes the focus after a page change, so the keyboard starts there */
+}
+dialog :focus-visible {
+  outline-color: var(--rose);
+}
+#book-title {
+  outline: none; /* only takes the focus so that reading starts there */
+}
+.visit :focus-visible {
+  outline-color: #fff;
 }
 .x {
   position: absolute;
@@ -1709,6 +1943,7 @@ dialog[open] {
   flex-direction: column;
   box-shadow: inset 40px 0 44px -34px #3d011d66;
   overflow: auto;
+  scroll-padding-bottom: 110px; /* the row in focus stays clear of the button at the foot */
   overscroll-behavior: contain;
 }
 .right h2 {
@@ -1746,13 +1981,16 @@ dialog[open] {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  min-height: 36px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 36px;
   background: var(--rose);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
+  text-decoration: none;
   transition: background 0.3s;
 }
 .join:hover {
@@ -1815,6 +2053,16 @@ dialog[open] {
 .anim .rv.in {
   opacity: 1;
   transform: none;
+}
+/* the page is still turning: the words wait until they can be seen */
+.anim[data-turn] .rv.in {
+  transition-delay: 0.4s;
+}
+/* a page that turns in again is in sight from the start, so its words are already on it */
+.anim[data-turn='back'] .rv {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 .anim .rv.now {
   transition: none;
@@ -1896,6 +2144,21 @@ dialog[open] {
   .menu-open {
     overflow: hidden;
   }
+  .menu-open .nav nav a {
+    animation: name-in 0.6s var(--out) both;
+  }
+  .menu-open .nav nav a:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .menu-open .nav nav a:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .menu-open .nav nav a:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .menu-open .nav nav a:nth-child(5) {
+    animation-delay: 0.2s;
+  }
   .menu-open .burger i:first-child {
     transform: translateY(5px) rotate(45deg);
   }
@@ -1956,13 +2219,13 @@ dialog[open] {
     padding-bottom: 10px;
   }
   .plate h3 span {
-    font-size: 13px;
+    font-size: clamp(13px, 3.7vw, 14px);
     margin-top: 2px;
   }
   .plate > button {
     margin-top: 10px;
     font-size: 14px;
-    min-height: 40px;
+    min-height: 44px;
     text-transform: capitalize;
   }
   .plate > button span {
@@ -2012,6 +2275,9 @@ dialog[open] {
     order: 3;
     gap: 14px;
     margin-top: -10px;
+  }
+  .key:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .key {
     padding: 60px 16px 20px;
@@ -2068,6 +2334,31 @@ dialog[open] {
   }
   .spread .x {
     color: #fff;
+    outline-color: #fff;
+  }
+}
+/* low screens: the list matters more than the cover */
+@media (max-width: 860px) and (max-height: 540px) {
+  .nav nav {
+    gap: 0;
+    padding-block: 64px 12px;
+  }
+  .nav nav a {
+    font-size: 30px;
+    padding: 6px 0;
+  }
+  .spread {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .left {
+    display: none;
+  }
+  .foot {
+    position: static;
+  }
+  .spread .x {
+    color: var(--base);
+    outline-color: var(--rose);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2142,8 +2433,6 @@ dialog[open] {
   cursor: grabbing;
 }
 .model canvas {
-  -webkit-mask: linear-gradient(#000 82%, #0000);
-  mask: linear-gradient(#000 82%, #0000);
   width: 100%;
   height: 100%;
   opacity: 0;
@@ -2209,18 +2498,127 @@ dialog[open] {
   }
 }
 
-/* phones tall enough for all of it: the day cards hold the screen while scrolling moves from day to day */
-@media (max-width: 860px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .nights {
-    height: 190svh;
+@media (max-width: 860px) {
+  .endhead {
+    grid-template-columns: 1fr;
   }
-  .hold {
-    position: sticky;
-    top: 0;
-    height: 100svh;
+  .endbrand {
+    flex-wrap: wrap;
+  }
+  .endword {
+    flex: 0 0 100%;
+    margin: 0;
+  }
+  .endlogo {
+    flex-basis: 150px;
+  }
+}
+@media (min-width: 861px) {
+  /* keeps the longer text above the tree */
+  .stay .copy {
+    translate: 0 -56px;
+  }
+}
+
+/* home: every section in short, with the way to its full page */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 26px;
+  margin-top: 28px;
+}
+.more-events {
+  display: flex;
+  margin-top: -28px;
+}
+.reel-go {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.home {
+  .count,
+  .artists {
+    margin-top: clamp(70px, 7vw, 110px);
+  }
+  .artists {
+    height: 175svh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .artists {
+      height: auto;
+    }
+  }
+  .reel-head {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-block: 62px 14px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 28px;
+    margin-top: clamp(60px, 6vw, 96px);
   }
+  .events {
+    padding-top: clamp(76px, 7vw, 110px);
+  }
+  .shelf {
+    --bw: clamp(196px, 16.5vw, 250px);
+    padding-block: 34px 56px;
+  }
+  .nights {
+    padding-top: clamp(76px, 7vw, 110px);
+  }
+  .stay {
+    margin-top: clamp(80px, 6.5vw, 110px);
+  }
+  .visit {
+    padding-block: clamp(64px, 6vw, 96px) clamp(80px, 8vw, 120px);
+  }
+  .brochure {
+    margin-top: clamp(60px, 5vw, 80px);
+  }
+  .booklet {
+    width: min(78%, 330px);
+  }
+  @media (max-width: 860px) {
+    .nights {
+      padding-top: 0;
+    }
+    .stay {
+      margin-top: 30px;
+    }
+  }
+}
+/* the logo stays beside the menu on the full pages */
+.nav.named .fest {
+  opacity: 1;
+  transform: none;
+}
+@media (min-width: 861px) {
+  .home .campus {
+    height: clamp(580px, 47vw, 760px);
+  }
+  .home .stay .scene {
+    height: max(640px, min(100vh, 48vw));
+  }
+}
+/* the words stay clear of the tree */
+@media (min-width: 861px) {
+  .stay .copy p {
+    max-width: 370px;
+  }
+}
+/* and the sun sets on the free side of the house, not behind them */
+@media (min-width: 861px) {
+  .stay .sun circle {
+    transform: translateX(-705px);
+  }
+}
+.home .sun {
+  display: none; /* it is already night there */
+}
+/* the rows drift by fractions of a pixel; as layers the books and photos move without being painted again */
+.vol,
+.reel figure {
+  will-change: transform;
 }

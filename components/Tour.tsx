@@ -1,10 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Tour as Engine } from '@/lib/tour/engine';
 import { STOPS } from '@/lib/tour/stops';
+import { TurnLink } from './Turn';
 
 type Mode = 'loading' | 'intro' | 'guided' | 'failed';
 
@@ -54,14 +54,14 @@ export default function Tour() {
 
   const here = STOPS[stop];
   return (
-    <main className={`tour ${mode}`}>
+    <main tabIndex={-1} className={`tour ${mode}`}>
       <canvas ref={canvas} aria-label="Bennett University campus in 3D, dressed for Uphoria" role="img" />
 
       <header>
-        <Link href="/#campus" className="back">
+        <TurnLink href="/brochure" className="back">
           <Image src="/assets/wordmark.svg" width={118} height={40} alt="Uphoria 2027" loading="eager" />
           <span>Back to site</span>
-        </Link>
+        </TurnLink>
         <Image
           className="uni"
           src="/assets/bennett.webp"
@@ -76,10 +76,10 @@ export default function Tour() {
       {(mode === 'loading' || mode === 'intro') && (
         <div className="open">
           <div>
-            <h1>Walk through Uphoria before it begins</h1>
+            <h1 className="loud">Before the lights come on, take a look around.</h1>
             <p>
-              The real Bennett campus, dressed for the fest. {STOPS.length} stops, about two minutes. Drag to look
-              around at any time.
+              Walk through the Bennett campus before UPHORIA takes over. Explore seven stops, discover the spaces behind
+              the celebration, and get a glimpse of where your February memories will unfold.
             </p>
             {mode === 'loading' ? (
               <div
@@ -99,11 +99,11 @@ export default function Tour() {
                     setMode('guided');
                   }}
                 >
-                  Start the tour
+                  Explore the campus
                 </button>
               </div>
             )}
-            <small>The decor is a concept. The final setup may change.</small>
+            <small>The decor is a visual concept. The final festival setup may vary.</small>
           </div>
         </div>
       )}
@@ -117,9 +117,9 @@ export default function Tour() {
               <button className="btn" onClick={() => location.reload()}>
                 Try again
               </button>
-              <Link className="link" href="/#campus">
+              <TurnLink className="link" href="/brochure">
                 Back to site
-              </Link>
+              </TurnLink>
             </div>
           </div>
         </div>
@@ -128,9 +128,10 @@ export default function Tour() {
       {mode === 'guided' && (
         <section className={moving ? 'stop moving' : 'stop'} aria-live="polite">
           <h2>{here.title}</h2>
+          {here.line && <h3 className="loud">{here.line}</h3>}
           <p>{here.text}</p>
           {here.events.length > 0 && (
-            <ul aria-label="Events here">
+            <ul aria-label="What is here">
               {[...new Set(here.events)].map((e) => (
                 <li key={e}>{e}</li>
               ))}
@@ -161,9 +162,9 @@ export default function Tour() {
               Next: {STOPS[stop + 1].title}
             </button>
           ) : (
-            <Link className="btn" href="/#brochure">
+            <TurnLink className="btn" href="/brochure#brochure">
               See the brochure
-            </Link>
+            </TurnLink>
           )}
         </nav>
       )}

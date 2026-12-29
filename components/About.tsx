@@ -2,6 +2,7 @@ import Artists from './Artists';
 import Countdown from './Countdown';
 import PhotoReel from './PhotoReel';
 import Porthole from './Porthole';
+import { TurnLink } from './Turn';
 
 export default function About() {
   return (
@@ -9,15 +10,12 @@ export default function About() {
       <div className="wrap split">
         <Porthole />
         <div className="copy">
-          <h2 className="rv">A fest is three days. What you take home isn’t.</h2>
+          <h2 className="rv loud">The world can wait. This moment can’t.</h2>
           <p className="lead rv">
-            Uphoria is Bennett University’s cultural fest. For three days in February, students sing, dance, act, paint,
-            play and stay up far too late.
+            Three days of music that moves you, art that inspires you, talent that takes your breath away and moments
+            that make you forget everything else.
           </p>
-          <p className="rv">
-            The song you’ll hum in June. The stranger who becomes your best friend. The stage you were scared to walk
-            onto. This year’s theme is for all of it: some stories never end.
-          </p>
+          <p className="rv signoff">Uphoria 2027. Some stories never end.</p>
           <dl className="facts rv">
             <div>
               <dt>Days</dt>
@@ -28,13 +26,15 @@ export default function About() {
               <dd>50+</dd>
             </div>
           </dl>
+          <div className="more rv">
+            <TurnLink className="btn" href="/about">
+              More about Uphoria
+            </TurnLink>
+          </div>
         </div>
       </div>
       <Countdown />
       <Artists />
-      <div className="reel-head wrap rv">
-        <h3>Earlier chapters</h3>
-      </div>
       <PhotoReel />
     </section>
   );

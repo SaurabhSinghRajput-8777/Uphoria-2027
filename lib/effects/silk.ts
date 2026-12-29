@@ -25,7 +25,11 @@ h=(h*.9+g)*mix(1.,.6,smoothstep(.15,.6,s));h+=(n(gl_FragCoord.xy+fract(t))-.5)*.
 
 /** Draws the logo's silk folds with a fragment shader. Without WebGL the CSS gradient on <html> stays instead. */
 export function mountSilk(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    powerPreference: 'low-power',
+  });
   if (!gl) {
     canvas.style.display = 'none';
     return;
@@ -86,12 +90,18 @@ export function mountSilk(canvas: HTMLCanvasElement) {
     draw(performance.now());
   };
 
+  /** Whether a page is turning, or the evening over the hostel covers the whole screen. */
+  const unseen = () =>
+    'turn' in document.documentElement.dataset ||
+    (scrollY < innerHeight * 1.5 && !!document.querySelector('.stay-stage'));
+
   let raf = 0;
   let last = 0;
   let lastScroll = -1;
   const loop = (now: number) => {
     // full rate while scrolling, about 25 fps at rest
-    if (now - last > (scrollY !== lastScroll ? 15 : 40)) {
+    const moved = scrollY !== lastScroll;
+    if (now - last > (moved ? 15 : 40) && (moved || !unseen())) {
       last = now;
       lastScroll = scrollY;
       draw(now);

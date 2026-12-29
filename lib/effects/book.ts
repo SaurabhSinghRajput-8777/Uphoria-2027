@@ -6,9 +6,7 @@ export const PAGES = ['couple', 'girl', 'boy'];
 // how far the cover shows around the pages, as for .loader in globals.css
 const RIM = { side: 9, top: 7, bottom: 9 };
 
-export const LANDED = 2.85; // everything has arrived in the logo
-
-const out = (u: number) => 1 - (1 - clamp(u)) ** 3;
+export const out = (u: number) => 1 - (1 - clamp(u)) ** 3;
 export const inOut = (u: number) => (clamp(u) < 0.5 ? 4 * clamp(u) ** 3 : 1 - (2 - 2 * clamp(u)) ** 3 / 2);
 
 export function scratch(w: number, h: number) {
@@ -18,10 +16,10 @@ export function scratch(w: number, h: number) {
   return c.getContext('2d', { willReadFrequently: true })!;
 }
 
-/** One of the small triangles that the story line converts into to form the logo. */
+/** One of the small triangles that the pointer can scatter. */
 export type Crumb = { x: number; y: number; corners: number[] };
 
-/** Generates small triangle shapes for the logo shards. */
+/** Cuts an area into small triangles, no two alike. */
 export function crumble(w: number, h: number, count: number, random: () => number): Crumb[] {
   const W = w + RIM.side * 2;
   const H = h + RIM.top + RIM.bottom;
@@ -66,7 +64,7 @@ function box(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
 }
 
 /** Paints the open book as the page shows it. The origin is the middle of the fold. */
-function paint(w: number, h: number, scale: number, figures: (HTMLImageElement | null)[]) {
+export function paint(w: number, h: number, scale: number, figures: (HTMLImageElement | null)[]) {
   const g = scratch((w + RIM.side * 2) * scale, (h + RIM.top + RIM.bottom) * scale);
   g.setTransform(scale, 0, 0, scale, (w / 2 + RIM.side) * scale, (h / 2 + RIM.top) * scale);
   const cover = g.createLinearGradient(-w / 2 - RIM.side, 0, w / 2 + RIM.side, 0);
@@ -119,154 +117,4 @@ export function landBook(loader: HTMLElement, turns: number) {
     effect!.updateTiming({ iterations: (n * turn + 2 - Number(delay)) / cycle, fill: 'forwards' });
   }
   return { at: performance.now() + n * turn - time, open: [(n + 1) % PAGES.length, (n + 2) % PAGES.length] };
-}
-
-type StoryLineOptions = {
-  w: number;
-  h: number;
-  x: number;
-  y: number;
-  scale: number;
-  logo: { x: number; y: number; w: number; h: number };
-  figures: (HTMLImageElement | null)[];
-};
-
-function cubic(p0: number, p1: number, p2: number, p3: number, u: number) {
-  const m = 1 - u;
-  return m * m * m * p0 + 3 * m * m * u * p1 + 3 * m * u * u * p2 + u * u * u * p3;
-}
-
-/**
- * Keeps the open book intact and draws a continuous story line out of its spine that sweeps across
- * and converts into the Uphoria logo.
- */
-export function unfurlBook({ w, h, x: bookX, y: bookY, scale, logo, figures }: StoryLineOptions) {
-  const front = paint(w, h, scale, figures);
-
-  // soft shadow under the book
-  const shade = scratch((w + 260) / 4, (h + 260) / 4);
-  shade.shadowColor = '#25000fb0';
-  shade.shadowBlur = 15;
-  shade.shadowOffsetX = 2000;
-  shade.shadowOffsetY = 7.5;
-  shade.fillRect(130 / 4 - 2000, 130 / 4, w / 4, h / 4);
-
-  // Phase 1 (s in [0, 0.35]): emerges from the spine and arcs smoothly to the left side of the logo
-  const lead = [
-    [bookX, bookY + h * 0.06],
-    [bookX - w * 0.15, bookY - h * 0.92],
-    [logo.x - logo.w * 0.04, logo.y - logo.h * 0.18],
-    [logo.x + logo.w * 0.03, logo.y + logo.h * 0.56],
-  ] as const;
-
-  // Phase 2 (s in [0.35, 1]): glides across the logo from left to right along a gentle ribbon wave
-  const sweepAt = (u: number): [number, number] => [
-    logo.x + logo.w * (0.03 + 0.94 * u),
-    logo.y + logo.h * (0.56 - 0.16 * Math.sin(Math.PI * u) - 0.06 * Math.sin(Math.PI * 2 * u)),
-  ];
-
-  const SPLIT = 0.35;
-  const LINE_END = 1.95;
-
-  const pointAt = (s: number): [number, number] => {
-    const q = clamp(s);
-    if (q <= SPLIT) {
-      const u = q / SPLIT;
-      return [
-        cubic(lead[0][0], lead[1][0], lead[2][0], lead[3][0], u),
-        cubic(lead[0][1], lead[1][1], lead[2][1], lead[3][1], u),
-      ];
-    }
-    return sweepAt((q - SPLIT) / (1 - SPLIT));
-  };
-
-  return {
-    /** Where the story line passes near horizontal fraction `fx` (0..1 across the logo), and when its tip reaches there. */
-    spawnAt(fx: number) {
-      const u = clamp(fx);
-      const s = SPLIT + (1 - SPLIT) * u;
-      const [x, y] = sweepAt(u);
-      const q = s < 0.5 ? (s / 4) ** (1 / 3) : 1 - ((1 - s) / 4) ** (1 / 3);
-      return { x, y, at: q * LINE_END };
-    },
-    draw(g: CanvasRenderingContext2D, t: number) {
-      // warm glow at the spine as the line begins to emerge
-      const glow = out(t / 0.45) * (1 - inOut((t - 0.55) / 0.95));
-      if (glow > 0.005) {
-        const radius = Math.max(w, h) * 0.72;
-        const halo = g.createRadialGradient(bookX, bookY, 2, bookX, bookY, radius);
-        halo.addColorStop(0, `rgba(251, 166, 76, ${(0.45 * glow).toFixed(3)})`);
-        halo.addColorStop(0.5, `rgba(243, 88, 36, ${(0.18 * glow).toFixed(3)})`);
-        halo.addColorStop(1, 'rgba(243, 88, 36, 0)');
-        g.fillStyle = halo;
-        g.beginPath();
-        g.arc(bookX, bookY, radius, 0, Math.PI * 2);
-        g.fill();
-      }
-
-      // the book stays completely whole and intact, softly fading out only after the line has left it
-      const bookAlpha = 1 - inOut((t - 0.55) / 0.95);
-      if (bookAlpha > 0.005) {
-        const bw = w + RIM.side * 2;
-        const bh = h + RIM.top + RIM.bottom;
-        g.save();
-        g.globalAlpha = bookAlpha;
-        g.drawImage(shade.canvas, bookX - w / 2 - 130, bookY - h / 2 - 130, w + 260, h + 260);
-        g.drawImage(front.canvas, bookX - w / 2 - RIM.side, bookY - h / 2 - RIM.top, bw, bh);
-        g.restore();
-      }
-
-      // the unbroken story line drawing out from the book and converting into the logo
-      const head = inOut(clamp(t / LINE_END));
-      const tail = inOut(clamp((t - 0.55) / (LINE_END - 0.25)));
-      if (head > tail + 0.003 && tail < 1) {
-        const steps = 64;
-        const grad = g.createLinearGradient(
-          logo.x,
-          bookY,
-          logo.x + logo.w,
-          logo.y + logo.h * 0.5,
-        );
-        grad.addColorStop(0, '#fba64c');
-        grad.addColorStop(0.45, '#f87826');
-        grad.addColorStop(1, '#ffffff');
-
-        g.save();
-        g.lineCap = 'round';
-        g.lineJoin = 'round';
-        g.globalAlpha = 1 - inOut((t - (LINE_END + 0.1)) / 0.55);
-
-        // soft outer ember glow along the line
-        g.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const s = tail + ((head - tail) * i) / steps;
-          const [px, py] = pointAt(s);
-          if (i === 0) g.moveTo(px, py);
-          else g.lineTo(px, py);
-        }
-        g.lineWidth = 10;
-        g.strokeStyle = 'rgba(248, 120, 38, 0.28)';
-        g.stroke();
-
-        // crisp luminous story thread
-        g.lineWidth = 3.2;
-        g.strokeStyle = grad;
-        g.stroke();
-
-        // glowing tip at the front of the line
-        if (head < 0.99) {
-          const [hx, hy] = pointAt(head);
-          const tip = g.createRadialGradient(hx, hy, 0, hx, hy, 18);
-          tip.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-          tip.addColorStop(0.4, 'rgba(251, 166, 76, 0.55)');
-          tip.addColorStop(1, 'rgba(251, 166, 76, 0)');
-          g.fillStyle = tip;
-          g.beginPath();
-          g.arc(hx, hy, 18, 0, Math.PI * 2);
-          g.fill();
-        }
-        g.restore();
-      }
-    },
-  };
 }

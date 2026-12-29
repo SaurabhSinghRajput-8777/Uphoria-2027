@@ -31,3 +31,10 @@ export function fillWith(gl: WebGLRenderingContext, fragment: string, uniforms: 
   gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
   return placesOf(gl, program, uniforms);
 }
+
+/** Gives the graphics memory back once the canvas is off the page. Browsers allow only about sixteen at a time. */
+export const release = (gl: WebGLRenderingContext | WebGL2RenderingContext | null) =>
+  setTimeout(() => {
+    const canvas = gl?.canvas as HTMLCanvasElement | undefined;
+    if (!canvas?.isConnected) gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  });

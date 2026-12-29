@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { books, days, site } from '@/content/uphoria';
 import { coverStyle, coverSvg } from '@/lib/art/covers';
 import { dayLabel, eventsOn, timeRange, type Row } from '@/lib/schedule';
@@ -38,24 +39,22 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
   const [page, setPage] = useState<{ kind: 'book' | 'day'; index: number }>({ kind: 'book', index: 0 });
   const [note, setNote] = useState({ title: '', text: '' });
 
-  const dialogs = useMemo<Dialogs>(
-    () => ({
-      openBook: (index) => {
-        setPage({ kind: 'book', index });
-        if (!bookRef.current?.open) bookRef.current?.showModal();
-      },
-      openDay: (index) => {
-        setPage({ kind: 'day', index });
-        if (!bookRef.current?.open) bookRef.current?.showModal();
-      },
+  const dialogs = useMemo<Dialogs>(() => {
+    const open = (kind: 'book' | 'day', index: number) => {
+      flushSync(() => setPage({ kind, index })); // the new content must be there before it can take the focus
+      if (!bookRef.current?.open) bookRef.current?.showModal();
+      document.getElementById('book-title')?.focus({ preventScroll: true });
+    };
+    return {
+      openBook: (index) => open('book', index),
+      openDay: (index) => open('day', index),
       openNote: (title, text) => {
         setNote({ title, text });
-        bookRef.current?.close();
+        // an open list stays open below the note, so nobody loses their place in it
         if (!noteRef.current?.open) noteRef.current?.showModal();
       },
-    }),
-    [],
-  );
+    };
+  }, []);
 
   return (
     <DialogsContext value={dialogs}>
@@ -110,7 +109,9 @@ function BookPages({ index }: { index: number }) {
     <>
       <div className="left" style={coverStyle(index)} dangerouslySetInnerHTML={{ __html: coverSvg(book.id) }} />
       <div className="right" key={book.id}>
-        <h2 id="book-title">{book.title}</h2>
+        <h2 id="book-title" tabIndex={-1}>
+          {book.title}
+        </h2>
         <p>{book.line}</p>
         <Rows rows={rows} open />
         <div className="foot">
@@ -141,7 +142,9 @@ function DayPages({ index }: { index: number }) {
         </p>
       </div>
       <div className="right" key={date}>
-        <h2 id="book-title">{day}</h2>
+        <h2 id="book-title" tabIndex={-1}>
+          {day}
+        </h2>
         <p>
           Day {index + 1} of {days.length}
         </p>
@@ -170,7 +173,7 @@ export function DayButton({ day }: { day: number }) {
   );
 }
 
-/** Opens the registration link, or says it is coming while the link is empty. */
+/** The way to register: an event's own page, or the whole fest's without an event. Says it is coming while that link is empty. */
 export function RegisterButton({
   className = 'btn',
   event,
@@ -181,17 +184,21 @@ export function RegisterButton({
   url?: string;
 }) {
   const { openNote } = useDialogs();
-  const link = url || site.registerUrl;
-  const register = () => {
-    if (link) window.open(link, '_blank', 'noopener');
-    else
-      openNote(
-        event ? `${event} opens soon` : 'Registrations open soon',
-        'We’ll post the registration link on Instagram first. Follow along so you don’t miss it.',
-      );
-  };
+  const link = event ? url : site.registerUrl;
+  const label = event && `Register for ${event}`;
+  if (link)
+    return (
+      <a className={className} href={link} target="_blank" rel="noopener" aria-label={label}>
+        Register
+      </a>
+    );
+  const tell = () =>
+    openNote(
+      event ? `${event} opens soon` : 'Step into the world of uphoric experiences.',
+      'Registrations open soon. We’ll post the registration link on Instagram first. Follow along so you don’t miss it.',
+    );
   return (
-    <button className={className} onClick={register} aria-label={event && `Register for ${event}`}>
+    <button className={className} onClick={tell} aria-label={label}>
       Register
     </button>
   );

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { coverBanners, logo, page, words } from './art';
 import { BOUNDS, festLight, type Ground, type Lamps } from './campus';
+import { dressGround } from './ground';
 import { ROUTE } from './route';
 
 const EMBER = '#f35824';
@@ -76,6 +77,22 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
   const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
   const picture = (t: THREE.Texture, extra: THREE.MeshBasicMaterialParameters = {}) =>
     new THREE.MeshBasicMaterial({ map: t, fog: true, ...extra });
+
+  /** Joins the pieces of a group that share a paint, so it takes a few drawing steps instead of hundreds. */
+  const weld = (group: THREE.Object3D) => {
+    group.updateWorldMatrix(true, true);
+    const back = group.matrixWorld.clone().invert();
+    const lists = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const from: THREE.BufferGeometry = o.geometry;
+      const g = from.index ? from.toNonIndexed() : from.clone();
+      g.applyMatrix4(back.clone().multiply(o.matrixWorld));
+      lists.set(o.material, [...(lists.get(o.material) ?? []), g]);
+    });
+    group.clear();
+    for (const [material, list] of lists) group.add(new THREE.Mesh(mergeGeometries(list)!, material));
+  };
 
   const pole = (x: number, z: number, h: number) => {
     const y = ground.height(x, z) ?? 0;
@@ -396,12 +413,19 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     return t;
   })();
   const awning = lit('#ffffff', { map: stripes, side: THREE.DoubleSide });
-  const stall = (x: number, z: number, turn: number, name: THREE.Texture, wide = 5) => {
+  const stall = (
+    x: number,
+    z: number,
+    turn: number,
+    name: THREE.Material,
+    wide = 5,
+    parent: THREE.Object3D = scene,
+  ) => {
     const y = ground.height(x, z) ?? 0;
     const s = new THREE.Group();
     s.position.set(x, y, z);
     s.rotation.y = turn;
-    scene.add(s);
+    parent.add(s);
     mesh(box(wide, 1.05, 0.9), claret, 0, 0.52, 1.2, 0, s);
     mesh(box(wide + 0.2, 0.08, 1.1), white, 0, 1.08, 1.2, 0, s);
     mesh(box(wide, 2.9, 0.12), plum, 0, 1.45, -1.3, 0, s);
@@ -414,7 +438,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     front.rotation.x = -1.08;
     const back = mesh(roof, awning, 0, 3.55, -0.85, 0, s);
     back.rotation.x = 1.08 + Math.PI;
-    mesh(new THREE.PlaneGeometry(wide, 0.85), picture(name), 0, 2.72, 1.75, 0, s);
+    mesh(new THREE.PlaneGeometry(wide, 0.85), name, 0, 2.72, 1.75, 0, s);
     mesh(box(wide + 0.1, 0.95, 0.08), red, 0, 2.72, 1.68, 0, s);
     s.updateMatrixWorld();
     for (let k = 0; k <= 6; k++) {
@@ -428,11 +452,14 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     if (rnd() > 0.2) person(f.x + (rnd() - 0.5) * 2, f.z + (rnd() - 0.5), x, z);
     if (rnd() > 0.3) person(f.x + (rnd() - 0.5) * 3, f.z + (rnd() - 0.5) * 2, x, z);
   };
-  const sign = (t: string) => words(t, 1024, 176, '#ffffff', '#a40733');
+  const sign = (t: string, w = 1024) => picture(words(t, w, 176, '#ffffff', '#a40733'));
 
   /* ---------- Food street ---------- */
   {
-    ['Chai', 'Momos', 'Chaat', 'Dosa', 'Rolls', 'Kulfi'].forEach((t, i) => stall(322.4, -44 - i * 9.4, Math.PI / 2, sign(t))); // prettier-ignore
+    const street = new THREE.Group();
+    scene.add(street);
+    ['Chai', 'Momos', 'Chaat', 'Dosa', 'Rolls', 'Kulfi'].forEach((t, i) => stall(322.4, -44 - i * 9.4, Math.PI / 2, sign(t), 5, street)); // prettier-ignore
+    weld(street);
     for (let i = 0; i < 8; i++) {
       const z = -42 - i * 8.4;
       pole(330.4, z, 6);
@@ -554,12 +581,14 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     for (let i = 0; i < 4; i++) strand([404, 11, 57 + i * 10], [435, 11, 57 + i * 10], 1.8, true);
   }
 
-  /* ---------- the partner lawn at D block ---------- */
+  /* ---------- the Cricket Ground: stalls and rides ---------- */
+  const paint = { plum, claret, red, white, ember: lit(EMBER), light: lit(LIGHT, { side: THREE.DoubleSide }) };
+  const { block } = ground;
+  const ride = dressGround({ scene, paint, small, rnd, mesh, weld, sign, stall, strand, pole, bulb, pool, huddle, block, beam }); // prettier-ignore
+
+  /* ---------- the lawn at D block ---------- */
   {
-    const yours = sign('Your brand here');
     for (let i = 0; i < 4; i++) {
-      stall(407.5, 142 + i * 8.2, Math.PI / 2, yours, 5.6);
-      stall(434, 142 + i * 8.2, -Math.PI / 2, yours, 5.6);
       strand([408, 10.5, 138 + i * 8.2], [433.6, 10.5, 138 + i * 8.2], 1.6, true);
       for (const u of [408, 433.6]) pole(u, 138 + i * 8.2, 10.6);
       huddle(414 + (i % 2) * 12, 147 + i * 6, 3 + (i % 3), 1);
@@ -846,6 +875,7 @@ export async function dressCampus(scene: THREE.Scene, lamps: Lamps, ground: Grou
     view,
     frame(now: number, eye: THREE.Vector3) {
       time.value = now;
+      ride(now);
       (drift.material as THREE.ShaderMaterial).uniforms.eye.value.copy(eye);
       for (const b of beams) {
         b.o.rotation.x = b.base + Math.sin(now * 0.5 + b.a) * 0.32;

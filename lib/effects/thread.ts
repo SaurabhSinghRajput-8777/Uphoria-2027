@@ -23,6 +23,77 @@ const box = (selector: string) => {
   return { x: r.left, y, w: r.width, b: r.bottom + scrollY, cx: r.left + r.width / 2, cy: y + r.height / 2 };
 };
 
+type Add = (...a: number[]) => void;
+type Ring = (cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n: number, dx?: number) => void;
+
+/** The route on the full pages, which have only some of these places. */
+function planPage(W: number, phone: boolean, add: Add, ring: Ring) {
+  const has = (selector: string) => !!document.querySelector(selector);
+  // about: only above the photos, for the story fills the whole screen before that
+  if (has('#past')) {
+    const past = box('#past');
+    add(W + 60, 0, W + 60, past.y - 170, W * 0.86, past.y - 74);
+    if (!phone) ring(W * 0.66, past.y - 100, 58, 46, PI / 2, PI * 2.5, 12, -90);
+    add(W * 0.36, past.y - 62, W * 0.1, past.y - 84, -60, past.y - 10);
+  }
+
+  // events: under the words, away beside the wheel, across above the day cards, and back underneath
+  if (has('#arts')) {
+    const arts = box('#arts');
+    const nights = box('#nights');
+    const y = arts.y + (phone ? 10 : 14); // between the words, which reach almost to the edge, and the names of the arts
+    add(W + 60, 0, W + 60, y - 4, W * 0.9, y + 8, W * 0.6, y + 26, W * 0.3, y + 8);
+    add(-60, y + 44, -60, arts.y + 300, -60, nights.y - 60);
+    add(W * 0.2, nights.y + 26, W * 0.62, nights.y + 4, W + 50, nights.y + 30, W + 60, nights.y + 160);
+    add(W + 60, nights.b - 60, W * 0.84, nights.b + 44, W * 0.5, nights.b + 60, W * 0.16, nights.b + 50);
+    add(-60, nights.b + 30);
+  }
+
+  // accommodation: under the scene
+  if (has('#stay')) {
+    const { b } = box('#stay');
+    add(-60, 0, -60, b - 80, -40, b + 20, W * 0.2, b + 54, W * 0.6, b + 30, W + 50, b + 50);
+  }
+
+  // sponsorship: the banners hang from it
+  if (has('#banners')) {
+    const { y } = box('#banners');
+    add(
+      W + 60,
+      0,
+      W + 60,
+      y - 160,
+      W + 40,
+      y - 30,
+      W * 0.8,
+      y + 6,
+      W * 0.5,
+      y + 16,
+      W * 0.2,
+      y + 6,
+      -40,
+      y - 30,
+      -90,
+      y + 60,
+    );
+  }
+
+  if (has('#brochure')) {
+    const brochure = box('#brochure');
+    // beside the campus model, then over the brochure
+    add(W + 60, 0, W + 60, brochure.y - 220);
+    if (phone) add(W * 0.7, brochure.y - 60, W * 0.25, brochure.y - 50, -40, brochure.y + 40);
+    else {
+      add(W * 0.86, brochure.y - 70, W * 0.66, brochure.y - 66);
+      ring(W * 0.52, brochure.y - 120, 66, 52, PI / 2, PI * 2.5, 12, -80);
+      add(W * 0.3, brochure.y - 84, W * 0.1, brochure.y - 70, -50, brochure.y + 60);
+    }
+
+    // and away behind the left edge
+    add(-90, brochure.y + 160);
+  }
+}
+
 /** Lays the route around the page's own elements. Returns the corner points of the line. */
 function plan(W: number, phone: boolean) {
   const k: [number, number][] = [];
@@ -37,6 +108,11 @@ function plan(W: number, phone: boolean) {
     }
   };
 
+  if (!document.querySelector('#top')) {
+    planPage(W, phone, add, ring);
+    if (!k.length) add(W + 60, 0, W + 60, 200, W + 60, 400); // a page without any of these places: out of sight
+    return { corners: k, bookWidth: 300 };
+  }
   const hero = box('#top');
   const port = box('.disc');
   const count = box('#count');
@@ -46,7 +122,6 @@ function plan(W: number, phone: boolean) {
   const book = box('.vol');
   const nights = box('#nights');
   const stay = box('#stay');
-  const keys = box('#keys');
   const campus = box('#campus');
   const brochure = box('#brochure');
 
@@ -64,8 +139,9 @@ function plan(W: number, phone: boolean) {
     add(W * 0.52, port.b + 66, W * 0.68, port.b + 86);
     ring(W * 0.82, port.b + 36, 54, 46, PI / 2, -PI * 1.5, 12, 64);
     add(W * 0.92, port.b + 96, W * 0.965, count.y + 60, W * 0.97, count.cy, W * 0.95, count.b + 10);
-    add(W + 60, count.b + 90, W + 60, reelHead.y - 150);
-    add(W * 0.8, reelHead.y - 30, W * 0.66, reelHead.y + 6, W * 0.8, reelHead.b - 6, W + 50, reelHead.b - 30);
+    add(W + 60, count.b + 90, W + 60, reelHead.y - 120);
+    // the turn stays above the heading and its link
+    add(W * 0.8, reelHead.y - 72, W * 0.66, reelHead.y - 54, W * 0.8, reelHead.y - 26, W + 50, reelHead.y - 44);
   }
   add(W + 70, reel.y + 100, W + 70, shelf.y - 60);
 
@@ -77,8 +153,8 @@ function plan(W: number, phone: boolean) {
   add(W * 0.2, nights.y + 26, W * 0.62, nights.y + 4, W + 50, nights.y + 30, W + 60, nights.y + 160);
   add(W + 60, nights.b - 60, W * 0.84, nights.b + 44, W * 0.5, nights.b + 60, W * 0.16, nights.b + 50);
 
-  // past the hostel, under the keys, down the side of the campus model
-  add(-60, stay.y + 60, -60, keys.y - 40, -40, keys.b - 70, W * 0.2, keys.b - 34, W * 0.6, campus.y - 20);
+  // past the hostel, across its lawn, down the side of the campus model
+  add(-60, stay.y + 60, -60, stay.b - 90, -40, stay.b - 40, W * 0.2, stay.b + 14, W * 0.6, stay.b - 6);
   add(W + 50, campus.y + 60);
 
   // then over the brochure
@@ -166,7 +242,10 @@ export function mountThread(canvas: HTMLCanvasElement) {
   let W = 0;
   let vh = 0;
   let page = 0; // height of the page without this canvas
-  let dirty = true;
+  let tall = 0; // height of the canvas: two screens, or a short page as a whole
+  let dirty = true; // everything has to be drawn again
+  let shown = 0; // what the canvas shows now
+  let shownTop = -1;
 
   const aim = () => {
     if (!points.length) return;
@@ -194,9 +273,10 @@ export function mountThread(canvas: HTMLCanvasElement) {
 
     const dpr = Math.min(1.5, devicePixelRatio || 1);
     canvas.style.width = `${W}px`;
-    canvas.style.height = `${vh * 2}px`;
+    tall = Math.min(vh * 2, page);
+    canvas.style.height = `${tall}px`;
     canvas.width = W * dpr;
-    canvas.height = vh * 2 * dpr;
+    canvas.height = tall * dpr;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     dirty = true;
     drawn = Math.min(drawn, points[points.length - 1].l);
@@ -219,16 +299,45 @@ export function mountThread(canvas: HTMLCanvasElement) {
   const draw = () => {
     // never past the footer, or the canvas itself would make the page longer
     const follow = (Math.floor(scrollY / (vh / 2)) * vh) / 2 - vh / 2;
-    top = Math.max(0, Math.min(follow, page - vh * 2));
-    canvas.style.transform = `translateY(${top}px)`;
-    g.clearRect(0, 0, W, vh * 2);
+    top = Math.max(0, Math.min(follow, page - tall));
+    // only the moving end changes, unless the canvas itself has moved on
+    let low = 0;
+    let high = tall;
+    if (!dirty && top === shownTop) {
+      const since = Math.min(shown, drawn) - 175;
+      const until = Math.max(shown, drawn) + 5;
+      let lo = points.length - 1;
+      for (let a = 0, b = lo; a <= b;) {
+        const m = (a + b) >> 1;
+        if (points[m].l >= since) b = (lo = m) - 1;
+        else a = m + 1;
+      }
+      low = Infinity;
+      high = -Infinity;
+      for (let i = lo; i < points.length && points[i].l <= until; i++) {
+        low = Math.min(low, points[i].y);
+        high = Math.max(high, points[i].y);
+      }
+      low = Math.max(0, Math.floor(low - top - 50));
+      high = Math.min(tall, Math.ceil(high - top + 50));
+    } else canvas.style.transform = `translateY(${top}px)`;
+    shown = drawn;
+    shownTop = top;
+    dirty = false;
+    if (high <= low) return;
+    g.save();
+    g.beginPath();
+    g.rect(0, low, W, high - low);
+    g.clip();
+    g.clearRect(0, low, W, high - low);
     g.fillStyle = '#fff';
-    const from = top - 40;
-    const to = top + vh * 2 + 40;
+    const from = top + low - 40;
+    const to = top + high + 40;
     let run: { p: Point; w: number }[] = [];
     let tip: Point | null = null;
     // the moving end is thin, and fills out once it has arrived
     const taper = 160 * clamp((points[points.length - 1].l - drawn - 2) / 300, 0, 1);
+    // other stretches of the line can cross the same band, so all of it is looked at, but only the band is filled
     for (const p of points) {
       if (p.l > drawn) break;
       tip = p;
@@ -254,7 +363,7 @@ export function mountThread(canvas: HTMLCanvasElement) {
       g.fill(petal);
       g.restore();
     }
-    dirty = false;
+    g.restore();
   };
 
   let raf = 0;
@@ -262,16 +371,11 @@ export function mountThread(canvas: HTMLCanvasElement) {
   const loop = () => {
     aim();
     const d = goal - drawn;
-    if (Math.abs(d) > 0.6) {
-      drawn += clamp(d * 0.07, -260, 260);
-      dirty = true;
-    }
+    const moved = Math.abs(d) > 0.6;
+    if (moved) drawn += clamp(d * 0.07, -260, 260);
     const half = Math.floor(scrollY / (vh / 2));
-    if (half !== lastHalf) {
-      lastHalf = half;
-      dirty = true;
-    }
-    if (dirty) draw();
+    if (dirty || moved || half !== lastHalf) draw();
+    lastHalf = half;
     raf = requestAnimationFrame(loop);
   };
 
@@ -297,6 +401,7 @@ export function mountThread(canvas: HTMLCanvasElement) {
     clearTimeout(timer);
     ro.disconnect();
     removeEventListener('load', again);
+    canvas.removeEventListener('contextrestored', again);
     removeEventListener('resize', again);
   };
 }

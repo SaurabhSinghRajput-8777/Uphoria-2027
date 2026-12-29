@@ -48,7 +48,10 @@ export const GRAINS = 17000;
 /** Draws the date: red on it, blue just beside it, clear away from it. */
 export function dateMask(text: string, font: string) {
   const S = 320;
-  const c = Object.assign(document.createElement('canvas'), { width: S, height: S });
+  const c = Object.assign(document.createElement('canvas'), {
+    width: S,
+    height: S,
+  });
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.font = `${S * 0.56}px ${font}`;
   g.textAlign = 'center';
