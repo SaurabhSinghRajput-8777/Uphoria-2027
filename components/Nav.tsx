@@ -19,11 +19,14 @@ export default function Nav() {
     setOpen(false);
   }
 
+  // these pages have words and cards right below the menu; the others open with a full picture
+  const soon = path.startsWith('/events') || path === '/sponsorship';
+
   useEffect(() => {
     let last = scrollY;
     const onScroll = () => {
       const y = scrollY;
-      setSolid(y > innerHeight * 0.7);
+      setSolid(y > (soon ? 30 : innerHeight * 0.7));
       if (Math.abs(y - last) > 6) {
         setAway(y > last && y > innerHeight);
         last = y;
@@ -37,7 +40,7 @@ export default function Nav() {
       removeEventListener('scroll', onScroll);
       removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [soon]);
 
   useEffect(() => {
     if (!open) return;
@@ -82,8 +85,8 @@ export default function Nav() {
           <TurnLink
             key={href}
             href={href}
-            className={path === href ? 'cur' : undefined}
-            aria-current={path === href ? 'page' : undefined}
+            className={path.startsWith(href) ? 'cur' : undefined}
+            aria-current={path === href ? 'page' : path.startsWith(href) ? 'true' : undefined}
             onClick={() => setOpen(false)}
           >
             {label}

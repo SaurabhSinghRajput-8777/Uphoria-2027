@@ -1,13 +1,13 @@
 import Image from 'next/image';
-import { conveners, enquiry, university } from '@/content/uphoria';
+import { conveners, enquiries, university } from '@/content/uphoria';
 import Flag from './Flag';
 import { FestDays, FooterLinks } from './FooterLinks';
 import { TurnLink } from './Turn';
 
 const tel = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;
 
-/** The mentor, convener or co-convener. Without a photo it shows a quiet silhouette. */
-function Person({ role, name, phone, photo }: (typeof conveners)[number]) {
+/** The Mentor, Convener or Co-Convener. Without a photo it shows a quiet silhouette. */
+function Person({ role, name, photo }: (typeof conveners)[number]) {
   return (
     <li>
       <span className="endphoto">
@@ -22,7 +22,6 @@ function Person({ role, name, phone, photo }: (typeof conveners)[number]) {
       <div>
         <h3>{role}</h3>
         <b>{name || 'To be announced'}</b>
-        {phone ? <a href={tel(phone)}>{phone}</a> : <span>Number to follow</span>}
       </div>
     </li>
   );
@@ -38,6 +37,20 @@ export default function Footer() {
       <div className="finale">
         <Flag />
         <div className="wrap">
+          <address className="endask">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8.200 3.500 5 4.400c-1 .3-1.600 1.200-1.500 2.200C4.300 14 10 19.700 17.400 20.500c1 .1 1.900-.5 2.200-1.500l.9-3.200-4.800-2.300-2 2.200c-2.300-1.100-4.300-3.100-5.400-5.400l2.200-2Z" />
+            </svg>
+            <div>
+              <h3>Event registration enquiries</h3>
+              {enquiries.length === 0 && <p>To be announced</p>}
+            </div>
+            {enquiries.map((e) => (
+              <a key={e.name} href={tel(e.phone)}>
+                <span>{e.name}</span> {e.phone}
+              </a>
+            ))}
+          </address>
           <div className="endhead">
             <h2 className="loud">Every story has its own storytellers.</h2>
             <div>
@@ -59,24 +72,19 @@ export default function Footer() {
               <i>To be continued...</i> Until our stories meet again.
             </p>
           </div>
-          <ul className="endpeople">
-            {conveners.map((p) => (
-              <Person key={p.role} {...p} />
-            ))}
-          </ul>
-          <address className="enddesk">
-            <div>
-              <h3>Event registration enquiries</h3>
-              <b>{enquiry.name || 'To be announced'}</b>
-              {enquiry.phone ? <a href={tel(enquiry.phone)}>{enquiry.phone}</a> : <span>Number to follow</span>}
-            </div>
-            <div>
+          <div>
+            <ul className="endpeople">
+              {conveners.map((p) => (
+                <Person key={p.role} {...p} />
+              ))}
+            </ul>
+            <address className="enduni">
               <h3>Bennett University</h3>
               <a href={tel(university.phones[0])}>{university.phones[0]}</a>
               <a href={tel(university.phones[1])}>{university.phones[1]} (toll free)</a>
               <a href={`mailto:${university.email}`}>{university.email}</a>
-            </div>
-          </address>
+            </address>
+          </div>
         </div>
       </div>
       <div className="endbase">

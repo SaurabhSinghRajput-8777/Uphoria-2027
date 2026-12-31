@@ -37,16 +37,22 @@ function planPage(W: number, phone: boolean, add: Add, ring: Ring) {
     add(W * 0.36, past.y - 62, W * 0.1, past.y - 84, -60, past.y - 10);
   }
 
-  // events: under the words, away beside the wheel, across above the day cards, and back underneath
-  if (has('#arts')) {
-    const arts = box('#arts');
+  // events: under the words, away beside the cards, across above the day cards, and back underneath
+  if (has('#lineup')) {
+    const arts = box('#lineup');
     const nights = box('#nights');
-    const y = arts.y + (phone ? 10 : 14); // between the words, which reach almost to the edge, and the names of the arts
+    const y = arts.y - (phone ? 56 : 74); // between the words and the names of the arts
     add(W + 60, 0, W + 60, y - 4, W * 0.9, y + 8, W * 0.6, y + 26, W * 0.3, y + 8);
     add(-60, y + 44, -60, arts.y + 300, -60, nights.y - 60);
     add(W * 0.2, nights.y + 26, W * 0.62, nights.y + 4, W + 50, nights.y + 30, W + 60, nights.y + 160);
     add(W + 60, nights.b - 60, W * 0.84, nights.b + 44, W * 0.5, nights.b + 60, W * 0.16, nights.b + 50);
     add(-60, nights.b + 30);
+  }
+
+  // a competition: across between its rules and the other ones of its art, or below everything
+  if (has('#event')) {
+    const y = has('#event-more') ? box('#event-more').y - (phone ? 34 : 54) : box('#event').b - 50;
+    add(W + 60, 0, W + 60, y - 160, W + 40, y - 20, W * 0.72, y + 8, W * 0.4, y - 8, W * 0.12, y + 10, -60, y - 10);
   }
 
   // accommodation: under the scene
@@ -55,9 +61,9 @@ function planPage(W: number, phone: boolean, add: Add, ring: Ring) {
     add(-60, 0, -60, b - 80, -40, b + 20, W * 0.2, b + 54, W * 0.6, b + 30, W + 50, b + 50);
   }
 
-  // sponsorship: the banners hang from it
-  if (has('#banners')) {
-    const { y } = box('#banners');
+  // sponsorship: between the stage and the things that carry a name
+  if (has('#our-partners')) {
+    const y = box('#our-partners').y - (phone ? 56 : 70);
     add(
       W + 60,
       0,
@@ -130,7 +136,7 @@ function plan(W: number, phone: boolean) {
   add(W * 0.5, hero.b + 2, W * 0.52, hero.b + 40, phone ? W * 0.8 : W * 0.49, (hero.b + port.y) / 2 + 10);
   ring(port.cx, port.cy, R, R, -PI * 0.3, -PI * 3.44, 26);
 
-  // around the countdown, out of sight beside the artists' curtain, and off to the right above the photos
+  // around the countdown, out of sight beside the artists, and off to the right above the photos
   if (phone) {
     add(W + 30, port.b + 40, W + 60, port.b + 160, W + 60, count.y - 120, W * 0.5, count.y - 40);
     add(-30, count.y + 10, -60, count.b, -60, reelHead.y - 170);

@@ -1,4 +1,4 @@
-import { site } from '@/content/uphoria';
+import { brochures } from '@/content/uphoria';
 import { TurnLink } from '../Turn';
 import CampusFlight from './CampusFlight';
 import Sheets from './Sheets';
@@ -33,13 +33,19 @@ export default function BrochurePage() {
               From the events taking over the campus to the experiences waiting around every corner, find everything you
               need to know about UPHORIA 2027 in one place.
             </p>
-            {site.brochureUrl ? (
-              <a className="btn dark" href={site.brochureUrl} target="_blank" rel="noopener">
-                View the brochure (47 MB)
-              </a>
-            ) : (
-              <span className="btn off">Brochure coming soon</span>
-            )}
+            <div className="reads">
+              {brochures.map((b) =>
+                b.url ? (
+                  <a key={b.name} className="btn dark" href={b.url} target="_blank" rel="noopener">
+                    {b.name}
+                  </a>
+                ) : (
+                  <span key={b.name} className="btn off">
+                    {b.name}, coming soon
+                  </span>
+                ),
+              )}
+            </div>
           </div>
         </div>
         <Sheets />

@@ -4,7 +4,9 @@ import { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { books, days, site } from '@/content/uphoria';
 import { coverStyle, coverSvg } from '@/lib/art/covers';
+import { eventPath } from '@/lib/slug';
 import { dayLabel, eventsOn, timeRange, type Row } from '@/lib/schedule';
+import { TurnLink } from './Turn';
 
 type Dialogs = {
   openBook: (index: number) => void;
@@ -93,7 +95,17 @@ function Rows({ rows, open }: { rows: (Row & { date?: string })[]; open?: boolea
             {r.date && <strong>{r.date}</strong>}
             {r.when}
           </em>
-          {open && <RegisterButton className="join" event={r.name} url={r.register} />}
+          {open && (
+            <TurnLink
+              className="join"
+              href={eventPath(r.name)}
+              prefetch={false}
+              aria-label={`Explore and register: ${r.name}`}
+              onClick={(e) => e.currentTarget.closest('dialog')?.close()}
+            >
+              Explore &amp; Register
+            </TurnLink>
+          )}
         </li>
       ))}
     </ul>

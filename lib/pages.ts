@@ -9,6 +9,7 @@ export const PAGES = [
 ];
 
 const place = (path: string) => {
+  if (path.startsWith('/events/')) return 2.5; // a competition's page lies just after the list of all
   const i = PAGES.findIndex((p) => p.href === path);
   return i < 0 ? PAGES.length : i; // the campus tour comes after the brochure
 };

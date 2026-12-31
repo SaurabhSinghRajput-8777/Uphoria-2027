@@ -388,10 +388,10 @@ footer > * {
 }
 @keyframes sway {
   from {
-    transform: rotate(-3.4deg);
+    transform: rotate(-0.7deg);
   }
   to {
-    transform: rotate(3.4deg);
+    transform: rotate(0.7deg);
   }
 }
 .dates svg {
@@ -828,109 +828,72 @@ h2.loud {
   background: radial-gradient(75% 48% at 50% 34%, #e0632f, var(--red) 46%, var(--claret));
 }
 
-/* the artist reveal: the stage stays on screen while the curtain opens */
+/* the artist reveal: five cards, each with someone's shadow in front of a light */
 .artists {
-  height: 260svh;
   margin-top: clamp(80px, 10vw, 160px);
-}
-.artists > .theatre {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  min-height: 560px;
-  display: flex;
-  flex-direction: column;
-}
-.theatre canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.theatre:not(.drawn) canvas {
-  opacity: 0;
-}
-.artists-head {
-  position: relative;
   text-align: center;
-  padding-top: clamp(84px, 12svh, 130px);
 }
-.artists-head h2 {
-  text-shadow: 0 2px 30px #25000f;
-}
-.artists-head p {
+.artists > p {
   margin-top: 12px;
   font-size: 19px;
-  text-shadow: 0 1px 14px #25000f;
 }
-.artists-head a {
+.artists a {
   font-weight: 600;
   text-underline-offset: 4px;
 }
-.theatre ol {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+.artists ol {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin: 10px clamp(0px, 2vw, 40px) clamp(16px, 3svh, 34px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(8px, 1.3vw, 20px);
+  margin-top: clamp(30px, 3.4vw, 52px);
 }
-.theatre li {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  text-align: center;
-  padding: 0 6px 4px;
-  opacity: 0.35;
-  transition: opacity 0.8s;
+.artists li {
+  --x: 0; /* the pointer, from -0.5 at the left to 0.5 at the right */
+  aspect-ratio: 3 / 4;
+  background-color: #2c0113;
+  transition-delay: calc(var(--i) * 0.09s) !important;
 }
-.theatre li.lit,
-.theatre:not(.drawn) li {
+.artists li img {
+  object-fit: cover;
+}
+.artists li:not(.star) img {
+  transform-origin: 50% 100%;
+  transform: translateX(calc(var(--x) * -4%)) scale(1.05);
+  transition: transform 0.7s var(--out);
+}
+.artists li i {
+  position: absolute;
+  inset: 0 -15%;
+  background: radial-gradient(62% 80% at 50% 34%, #f8752a, #d93a2b 20%, #9c0c2a 50%, var(--plum) 80%, #2c0113);
+  transform: translateX(calc(var(--x) * 20%));
+  opacity: 0.86;
+  transition:
+    opacity 0.7s,
+    transform 0.7s var(--out);
+}
+.artists li:hover i {
   opacity: 1;
 }
-.theatre li b {
-  font: 400 clamp(34px, 3.6vw, 58px)/1 var(--serif);
+.artists li b {
+  position: absolute;
+  z-index: 1;
+  inset: auto 8% 6%;
+  margin: 0;
 }
-.theatre li span {
-  font: 400 clamp(19px, 1.7vw, 28px)/1.1 var(--serif);
-}
-@media (max-width: 860px) {
-  .artists {
-    height: 230svh;
-  }
-  .theatre ol {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-inline: 0;
-  }
-  .artists-head p {
+@media (max-width: 640px) {
+  .artists > p {
     font-size: 17px;
   }
-}
-/* a phone held sideways: everything in one short row */
-@media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .artists > .theatre {
-    min-height: 0;
-  }
-  .theatre ol {
+  /* two, then three */
+  .artists ol {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-top: 0;
   }
-  .artists-head {
-    padding-top: 14px;
+  .artists li {
+    grid-column: span 2;
   }
-  .artists-head h2 {
-    font-size: 34px;
-  }
-  .artists-head p {
-    margin-top: 2px;
-    font-size: 15px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .artists {
-    height: auto;
+  .artists li:nth-child(-n + 2) {
+    grid-column: span 3;
   }
 }
 
@@ -1379,8 +1342,8 @@ h2.loud {
 }
 .booklet {
   position: relative;
-  aspect-ratio: 1000/1414;
-  width: min(100%, 440px);
+  aspect-ratio: 3/2;
+  width: min(100%, 620px);
   margin-inline: auto;
   perspective: 2200px;
   transform: rotate(-4deg);
@@ -1488,27 +1451,28 @@ footer::before {
 }
 .finale .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: clamp(26px, 4vw, 70px);
-  padding-block: clamp(34px, 3.4vw, 54px);
+  gap: clamp(36px, 3.6vw, 60px) clamp(40px, 7.6vw, 130px);
+  padding-block: clamp(44px, 4.2vw, 68px) clamp(40px, 3.8vw, 60px);
 }
 .finale .wrap > * {
   position: relative; /* above the silk */
 }
+/* the words stand on the two columns below them: the logo, and the people */
 .endhead {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: end;
-  gap: 14px clamp(26px, 4vw, 70px);
+  grid-template-columns: subgrid;
+  align-items: center;
 }
 .endhead h2 {
-  font-size: clamp(27px, 3vw, 46px);
+  font-size: clamp(27px, 2.75vw, 46px);
 }
 .endhead p {
   margin-top: 6px;
-  max-width: 38em;
+  width: 0;
+  min-width: 100%; /* the people set the width of this column */
   font-size: 15px;
 }
 .endword {
@@ -1543,11 +1507,11 @@ footer::before {
 }
 .endpeople {
   display: flex;
-  gap: clamp(14px, 1.6vw, 26px);
+  gap: clamp(18px, 2.3vw, 38px);
   list-style: none;
 }
 .endpeople li {
-  width: clamp(126px, 10.6vw, 164px);
+  width: clamp(120px, 11vw, 172px);
 }
 .endphoto {
   display: block;
@@ -1569,6 +1533,7 @@ footer::before {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 15%; /* room above the hair */
 }
 .endphoto svg {
   fill: #25000f47;
@@ -1581,8 +1546,7 @@ footer::before {
   display: block;
   font: 400 clamp(21px, 1.7vw, 26px) / 1.1 var(--serif);
 }
-.endpeople :is(a, div > span),
-.enddesk :is(a, span) {
+:is(.endask, .enduni) :is(a, span) {
   display: block;
   width: fit-content;
   font-size: 15px;
@@ -1593,9 +1557,71 @@ footer::before {
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
-.enddesk {
-  display: grid;
-  gap: 22px;
+/* the one contact most visitors look for comes first */
+.endask {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: #efe0c9;
+  box-shadow: 0 18px 34px -14px #140008b3;
+  color: var(--base);
+}
+.endask svg {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  padding: 13px;
+  border-radius: 50%;
+  background: var(--blood);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.endask div {
+  flex: 1 1 auto;
+}
+.finale .endask h3 {
+  font: 400 clamp(23px, 2vw, 30px) / 1.1 var(--serif);
+  color: inherit;
+}
+.endask p {
+  margin-top: 3px;
+  font-size: 17px;
+  font-weight: 500;
+  font-style: normal;
+}
+.endask > :is(a, span) {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--blood);
+}
+/* the number is a button; until there is one, the card only says so */
+.endask > a {
+  padding: 9px 20px;
+  border-radius: 99px;
+  background: var(--blood);
+  text-decoration: none;
+  color: #fff;
+}
+.endask > a span {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.enduni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin-top: clamp(24px, 2.4vw, 38px);
+  width: 0;
+  min-width: 100%; /* like the words at the top */
+}
+.enduni h3 {
+  flex-basis: 100%;
 }
 .endbase {
   display: flex;
@@ -1676,18 +1702,6 @@ footer::before {
     color: var(--light);
   }
 }
-/* no room for the desk beside three portraits: it moves below, in a row */
-@media (min-width: 861px) and (max-width: 1240px) {
-  .finale .wrap {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .enddesk {
-    grid-column: 1 / -1;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 22px clamp(40px, 8vw, 100px);
-  }
-}
 @media (max-width: 1100px) {
   .endbase {
     flex-wrap: wrap;
@@ -1698,9 +1712,12 @@ footer::before {
 }
 @media (max-width: 860px) {
   .finale .wrap {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding-block: 26px 24px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    padding-block: 34px 32px;
+  }
+  .endhead {
+    gap: 16px;
   }
   .endbrand {
     display: flex;
@@ -1726,8 +1743,7 @@ footer::before {
     text-decoration: underline var(--glow) 1.5px;
     text-underline-offset: 6px;
   }
-  .endpeople div > a,
-  .enddesk a {
+  .enduni a {
     padding-block: 10px;
   }
   .enddates span {
@@ -1736,39 +1752,44 @@ footer::before {
     letter-spacing: 0;
     white-space: nowrap;
   }
-  .endpeople,
-  .enddesk {
+  .endpeople {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 22px 14px;
+  }
+  .endask {
+    padding: 18px;
+  }
+  .endask div {
+    flex: 1 1 0;
+  }
+  .endask > a {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  .endask > a span {
+    margin-inline: auto;
+  }
+  .endask > span {
+    flex: 1 0 100%;
+    margin-top: -12px;
+    padding-left: 68px; /* under the words beside the icon */
   }
   .endpeople li {
     display: grid;
-    grid-template: auto 1fr auto / 58px 1fr;
+    grid-template: auto 1fr / 58px 1fr;
     column-gap: 10px;
     width: auto;
   }
-  /* the number runs under the photo, so it has room on the narrowest phones */
   .endpeople div {
     display: contents;
   }
   .endpeople h3 {
     white-space: nowrap;
   }
-  .endpeople :is(a, div > span) {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-  }
-  /* the mentor has a row alone, with room for the number beside the photo; the two conveners share the next */
+  /* the mentor has a row alone; the two conveners share the next */
   .endpeople li:first-child:nth-last-child(odd) {
     grid-column: 1 / -1;
-    grid-template-rows: auto auto 1fr;
-  }
-  .endpeople li:first-child:nth-last-child(odd) :is(a, div > span) {
-    grid-column: 2;
-  }
-  .endpeople li:first-child:nth-last-child(odd) .endphoto {
-    grid-row: 1 / 4;
   }
   .endphoto {
     grid-row: 1 / 3;
@@ -1779,10 +1800,6 @@ footer::before {
   }
   .finale b {
     font-size: 20px;
-  }
-  .endpeople :is(a, div > span),
-  .enddesk :is(a, span) {
-    font-size: 14px;
   }
   .endbase {
     display: grid;
@@ -1809,9 +1826,6 @@ footer::before {
 }
 
 @media (max-width: 374px) {
-  .enddesk {
-    grid-template-columns: 1fr;
-  }
   .endpeople li {
     grid-template-columns: 44px 1fr;
     column-gap: 8px;
@@ -1992,6 +2006,13 @@ dialog :focus-visible {
   font-weight: 600;
   text-decoration: none;
   transition: background 0.3s;
+}
+@media (max-width: 400px) {
+  .join {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 .join:hover {
   background: var(--base);
@@ -2286,7 +2307,7 @@ dialog :focus-visible {
     font-size: 30px;
   }
   .booklet {
-    width: 62%;
+    width: 92%;
     margin: 0 auto;
   }
   .brand .fest {
@@ -2542,21 +2563,13 @@ dialog :focus-visible {
   .artists {
     margin-top: clamp(70px, 7vw, 110px);
   }
-  .artists {
-    height: 175svh;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .artists {
-      height: auto;
-    }
-  }
   .reel-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 6px 28px;
-    margin-top: clamp(60px, 6vw, 96px);
+    margin-top: clamp(116px, 9vw, 144px); /* the white line turns in this gap */
   }
   .events {
     padding-top: clamp(76px, 7vw, 110px);
@@ -2578,7 +2591,7 @@ dialog :focus-visible {
     margin-top: clamp(60px, 5vw, 80px);
   }
   .booklet {
-    width: min(78%, 330px);
+    width: min(92%, 420px);
   }
   @media (max-width: 860px) {
     .nights {

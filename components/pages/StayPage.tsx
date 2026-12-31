@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { roomRules, rooms, stayFacts } from '@/content/uphoria';
 import { HOSTEL } from '@/lib/art/scenes';
 import HostelEvening from './HostelEvening';
@@ -16,16 +17,25 @@ function Rooms() {
         {rooms.map((r, i) => (
           <li key={r.date}>
             <a href={r.book} target="_blank" rel="noopener" aria-label={`Book accommodation for ${r.name}, ${r.price}`}>
-              <span className="light">
+              <span className="gate">
+                <span className="way" aria-hidden="true">
+                  <i />
+                  {i === rooms.length - 1 && <i />}
+                </span>
+                <Image
+                  src={i === rooms.length - 1 ? '/assets/doors/gate-wide.webp' : '/assets/doors/gate.webp'}
+                  fill
+                  sizes={i === rooms.length - 1 ? '(max-width: 860px) 60vw, 32vw' : '(max-width: 860px) 32vw, 21vw'}
+                  quality={88}
+                  alt=""
+                />
                 <b>{r.date}</b>
-                {r.day}
-              </span>
-              <span className="way" aria-hidden="true">
-                <i />
-                {i === rooms.length - 1 && <i />}
               </span>
               <span className="tag">
-                <strong>{r.price}</strong>
+                <span>
+                  {r.day}
+                  <strong>{r.price}</strong>
+                </span>
                 <em>Book</em>
               </span>
             </a>

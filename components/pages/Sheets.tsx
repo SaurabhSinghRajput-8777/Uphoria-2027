@@ -4,15 +4,15 @@ import Image from 'next/image';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { clamp, prefersReducedMotion } from '@/lib/motion';
 
-/** Real pages of the brochure PDF. */
+/** The first pages of the event brochure. */
 const SHEETS = [
   [1, 'Cover'],
-  [7, 'About the fest'],
-  [6, 'Glimpses of past events'],
-  [9, 'Artist lineup'],
+  [2, 'Table of contents'],
+  [3, 'About Bennett University'],
+  [4, 'About Uphoria'],
 ] as const;
 
-/** Pages of the brochure, dealt out from one pile while they scroll into view. A click shows one in full. */
+/** The cover, with the next pages sliding out from behind it while they scroll into view. A click shows one in full. */
 export default function Sheets() {
   const row = useRef<HTMLUListElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,11 +50,11 @@ export default function Sheets() {
               aria-label={`${name}. See this page larger`}
             >
               <Image
-                src={`/assets/brochure/page-${page}.webp`}
-                width={1000}
-                height={1414}
+                src={`/assets/brochure/event-${page}.webp`}
+                width={1680}
+                height={1120}
                 quality={88}
-                sizes="(max-width: 860px) 46vw, 24vw"
+                sizes={i ? '(max-width: 860px) 32vw, 24vw' : '(max-width: 860px) 94vw, 70vw'}
                 alt=""
               />
             </button>
@@ -69,9 +69,9 @@ export default function Sheets() {
         onClick={() => dialog.current!.close()}
       >
         <Image
-          src={`/assets/brochure/page-${shown[0]}.webp`}
-          width={1000}
-          height={1414}
+          src={`/assets/brochure/event-${shown[0]}.webp`}
+          width={1680}
+          height={1120}
           unoptimized
           alt={`Brochure page: ${shown[1]}`}
         />

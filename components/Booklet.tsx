@@ -3,11 +3,11 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
-/** Real pages of the brochure PDF, from the back of the stack to the cover. */
+/** The first pages of the event brochure, from the back of the stack to the cover. */
 const PAGES = [
-  ['pg p3', 7],
-  ['pg p2', 9],
-  ['pg p1', 6],
+  ['pg p3', 4],
+  ['pg p2', 3],
+  ['pg p1', 2],
   ['cov', 1],
 ] as const;
 
@@ -25,11 +25,11 @@ export default function Booklet() {
       {PAGES.map(([className, page]) => (
         <div className={className} key={page}>
           <Image
-            src={`/assets/brochure/page-${page}.webp`}
-            width={1000}
-            height={1414}
+            src={`/assets/brochure/event-${page}.webp`}
+            width={1680}
+            height={1120}
             quality={88}
-            sizes="(max-width: 860px) 62vw, 440px"
+            sizes="(max-width: 860px) 92vw, 620px"
             alt=""
           />
         </div>

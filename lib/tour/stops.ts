@@ -1,5 +1,5 @@
 import { books, days } from '@/content/uphoria';
-import { BRANDS, FOOD, RIDES } from '@/lib/fair';
+import { RIDES } from '@/lib/fair';
 
 type Point = [x: number, y: number, z: number];
 export type Stop = {
@@ -7,7 +7,7 @@ export type Stop = {
   title: string;
   line?: string; // a short line under the title
   text: string;
-  events: string[]; // or, on the Cricket Ground, what stands there
+  events: string[]; // or, on the Brand Boulevard, what stands there
   eye: Point;
   look: Point;
   via?: Point[]; // the way here from the stop before
@@ -58,7 +58,7 @@ export const STOPS: Stop[] = [
     id: 'food',
     title: 'Melting Pot',
     text: 'Where flavours meet, conversations flow and every table has room for one more. A little food, a little laughter, and all the flavours of UPHORIA in one place.',
-    events: [],
+    events: at(/^Melting Pot/),
     via: [
       [290, 11, 113],
       [303, 15, 113.6],
@@ -88,13 +88,7 @@ export const STOPS: Stop[] = [
     title: 'The Brand Boulevard',
     line: 'Where brands meet the experience.',
     text: 'Explore brand showcases, interactive activities and exciting collaborations that add to the UPHORIA experience.',
-    events: [
-      'Cricket Ground',
-      `${BRANDS.length} brand stalls`,
-      `${FOOD.length} food stalls`,
-      ...Object.values(RIDES).map((r) => r.name),
-      'Activation area',
-    ],
+    events: ['Brand stalls', 'Food stalls', ...Object.values(RIDES).map((r) => r.name), 'Activation area'],
     via: [
       [414, 34, 100],
       [372, 58, 52],

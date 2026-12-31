@@ -1,5 +1,6 @@
 import Nights from '../Nights';
-import Arts from './Arts';
+import { mixed } from '@/lib/lineup';
+import Lineup from './Lineup';
 
 export default function EventsPage() {
   return (
@@ -11,7 +12,7 @@ export default function EventsPage() {
           writing about.
         </p>
       </div>
-      <Arts />
+      <Lineup cards={mixed} />
       <Nights />
     </section>
   );

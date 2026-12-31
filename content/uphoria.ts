@@ -25,16 +25,25 @@ export const university = {
   email: 'info@bennett.edu.in',
 };
 
-/* The three portraits in the footer. Put the pictures in public/assets/ and write their paths, for example
-   '/assets/convener.webp'; upright ones (3 by 4) with the face in the upper half fit best. While a value is '' the page shows where it will go. */
+/* The three portraits in the footer, without phone numbers. Put the pictures in public/assets/ and write their paths, for example
+   '/assets/krish-sapra.webp'; upright ones (3 by 4) with the face in the upper half fit best. While a value is '' the page shows where it will go. */
 export const conveners = [
-  { role: 'Mentor', name: '', phone: '', photo: '' },
-  { role: 'Convener', name: '', phone: '', photo: '' },
-  { role: 'Co-convener', name: '', phone: '', photo: '' },
+  { role: 'Mentor', name: 'Krish Sapra', photo: '/assets/krish-sapra.webp' },
+  { role: 'Convener', name: 'Divyansh Dhingra', photo: '/assets/divyansh-dhingra.webp' },
+  { role: 'Co-Convener', name: 'Anshuman Bansal', photo: '/assets/anshuman-bansal.webp' },
 ];
 
-/* The person to ask about registering for an event */
-export const enquiry = { name: '', phone: '' };
+/* Who to ask about registering for an event, from "Contact us" in the event brochure. While the list is empty, the card says it follows. */
+export const enquiries = [
+  { name: 'Shorya Jain', phone: '92119 60959' },
+  { name: 'Nishika Upadhyay', phone: '92595 59951' },
+];
+
+/* The brochures. Each url is a link on Google Drive, since the PDFs are too big for some hosts (over 25 MB). While a url is '' its button says it comes soon. */
+export const brochures = [
+  { name: 'Event brochure', url: 'https://drive.google.com/file/d/1fxAxZp_CWHKGn5X4Sx8EUB8u8wu3Gfj7/view' },
+  { name: 'Sponsorship brochure', url: 'https://drive.google.com/file/d/1HHI5P_EjMDf4Kw-gaipThxs460zN3CKy/view' },
+];
 
 export const site = {
   title: 'Uphoria 2027: Some Stories Never End',
@@ -42,7 +51,6 @@ export const site = {
   closes: '2027-02-17T01:00:00+05:30',
   dates: '14 to 16 February 2027',
   registerUrl: 'https://unstop.com/college-fests/uphoria-2027-bennett-university-bu-greater-noida-587260', // the whole fest on Unstop; each event has its own link below
-  brochureUrl: '/uphoria-2027-brochure.pdf', // the file is in public/
   sponsorEmail: '', // sponsorship desk email
   instagram: 'https://www.instagram.com/uphoriabennett/',
   linkedin: 'https://www.linkedin.com/school/bennett-university/',
@@ -142,7 +150,7 @@ export const books: Book[] = [
       },
       {
         name: 'Kala Sangam',
-        about: 'Duet fusion',
+        about: 'Duet dance',
         days: [0],
         from: '12:00',
         to: '16:00',
@@ -208,7 +216,7 @@ export const books: Book[] = [
         from: '10:00',
         to: '17:00',
         venue: '102-N-LH',
-        register: unstop('abhinay', 1864930),
+        register: unstop('abhinay', 1907402),
       },
       {
         name: 'Improvleela',
@@ -364,8 +372,15 @@ export const books: Book[] = [
         venue: '210-A-CC',
         register: unstop('picture-perfect', 1869789),
       },
-      // Uphoria Uncut is still waiting for approval on Unstop. Once it is live, add register: unstop('uphoria-uncut', 1868680)
-      { name: 'Uphoria Uncut', about: 'Vlogging', days: [0, 1, 2], from: '', to: '', venue: '212-A-TR' },
+      {
+        name: 'Uphoria Uncut',
+        about: 'Vlogging',
+        days: [0, 1, 2],
+        from: '',
+        to: '',
+        venue: '212-A-TR',
+        register: 'https://unstop.com/p/uphoria-uncut-bennett-university-bu-greater-noida-1901646', // its address has no year
+      },
     ],
   },
   {
@@ -420,8 +435,12 @@ export const books: Book[] = [
   },
 ];
 
-// The artist reveal: six this year. Write a name here once it is public and it appears under that artist's light.
-export const artists = [{ name: '' }, { name: '' }, { name: '' }, { name: '' }, { name: '' }, { name: '' }];
+/* The artist reveal: five cards, each only a shadow for now. To reveal an artist, put the photo in public/assets/artists/ and fill in the card:
+   { name: 'Name', photo: 'name.webp' }
+   Any photo works: it fills the card, whatever its shape, and a cut-out gets the red light behind it. The card shows the
+   upper middle of the photo; `focus` moves that, such as '70% 20%' for a face on the right. */
+export type Artist = { name: string; photo?: string; focus?: string };
+export const artists: Artist[] = [{ name: '' }, { name: '' }, { name: '' }, { name: '' }, { name: '' }];
 
 // The three days, in order. An event's `days` point into this list. Add an artist's name to `artist` once announced.
 export const days = [
@@ -520,8 +539,8 @@ export const rooms = [
     date: '14 to 16',
     name: 'all three days',
     price: '₹3,600',
-    book: unstop('accommodation-all-days', 1888537),
-  },
+    book: unstop('accommodation-all-3-days', 1888537),
+  }, // open on Unstop until 6 January 2027, 1:22 pm (seen on 31 December)
 ];
 export const roomRules = [
   {
@@ -530,44 +549,86 @@ export const roomRules = [
   },
   {
     title: 'Before you pay',
-    text: 'The fee can’t be refunded or passed on to someone else. Accommodation depends on availability.',
+    text: 'The fee can’t be refunded or passed on to someone else.',
   },
-  { title: 'At the hostel', text: 'Hostel rules apply. Tobacco, vapes, alcohol and drugs are strictly prohibited.' },
 ];
 
-/* The Sponsorship page. When a partner is confirmed, add it to `names` as { name: 'Brand', logo: '/assets/partners/brand.webp',
-   url: 'https://...' } (logo and url can stay ''). White or transparent logos fit best. An empty list shows "To be announced". */
-export type Partner = { name: string; logo: string; url: string };
-export const partners: { role: string; about: string; names: Partner[] }[] = [
+/* The sponsors of Uphoria 2027. Every role on the Sponsorship page shows an empty "Your logo here" slot until it has a
+   sponsor here. To fill one, put the logo in public/assets/partners/2027/ and add a line, such as
+     'Beverage Partner': [{ name: 'Brand', file: 'brand.webp' }],
+   Without a file, the slot shows the name. A role can have more than one sponsor. */
+export const sponsors: Record<string, { name: string; file?: string }[]> = {};
+
+/* The Sponsorship page: the main roles, with their lines. */
+export const partners: { role: string; about: string }[] = [
   {
     role: 'Title Partner',
     about: 'Put your brand at the heart of UPHORIA 2027, across the festival’s biggest moments.',
-    names: [],
   },
   {
     role: 'Night Partner',
     about: 'Associate your brand with an unforgettable evening of music and celebration.',
-    names: [],
   },
   {
     role: 'Event Partner',
     about: 'Champion talent, creativity and competition across our diverse events.',
-    names: [],
   },
   {
     role: 'Campus Stalls',
     about: 'Take your brand directly to the crowd through on-campus experiences and engagement.',
-    names: [],
   },
   {
     role: 'Hospitality Partner',
     about: 'Be part of the experience that welcomes and hosts our artists, guests, and participants.',
-    names: [],
   },
   {
     role: 'Media Partner',
     about: 'Take the UPHORIA story beyond campus and into a wider world.',
-    names: [],
+  },
+];
+
+/* The list "Our partners" on the Sponsorship page, from the team's Partner.docx: every kind of partner, with its line. */
+export const partnerKinds: { group: string; roles: [role: string, line: string][] }[] = [
+  {
+    group: 'Main Sponsors',
+    roles: [
+      ['Title Partner', 'The name that stands beside ours.'],
+      ['Powered By Partner', 'The power behind every big moment.'],
+      ['Associate Partner', 'The support that helps us grow bigger.'],
+    ],
+  },
+  {
+    group: 'Food and Drinks',
+    roles: [
+      ['Beverage Partner', 'The refreshing sip between every event.'],
+      ['Hydration Partner', 'The reason our crowd never runs dry.'],
+      ['Energy Drink Partner', 'The boost that keeps the night alive.'],
+      ['Snack Partner', 'The crunch that completes every short break.'],
+    ],
+  },
+  {
+    group: 'Beauty, Fashion and Wellness',
+    roles: [
+      ['Skincare Partner', 'The glow that outlasts the longest day.'],
+      ['Makeup Partner', 'The artistry behind every stage-ready face.'],
+      ['Grooming Partner', 'The sharp look before the big night.'],
+      ['Fragrance Partner', 'The scent that lingers after the show.'],
+      ['Fashion Partner', 'The style that owns our fest runway.'],
+      ['Merchandise Partner', 'The fest memory you can always wear.'],
+      ['Fitness Partner', 'The strength behind every challenge we host.'],
+    ],
+  },
+  {
+    group: 'Operations and Services',
+    roles: [
+      ['Payment Partner', 'The quick tap behind every fest purchase.'],
+      ['Banking Partner', 'The trusted name behind smarter student money.'],
+      ['Printing Partner', 'The finishing print on every fest detail.'],
+    ],
+  },
+  {
+    group: 'Prizes and Student Engagement',
+    roles: [['Gifting Partner', 'The happy surprise inside every fest hamper.']],
   },
 ];
 

@@ -1,34 +1,13 @@
 import Image from 'next/image';
-import { partners, pastSponsors, site, type Partner } from '@/content/uphoria';
+import { partners, pastSponsors, site } from '@/content/uphoria';
 import { MailButton } from '../Dialogs';
 import { TurnLink } from '../Turn';
+import LogoSlot from './LogoSlot';
+import PartnerKinds from './PartnerKinds';
 
-/** The brands of one kind, or the place that waits for them. */
-function Names({ names }: { names: Partner[] }) {
-  if (!names.length) return <p className="slot empty">To be announced</p>;
-  return (
-    <ul className="slot">
-      {names.map(({ name, logo, url }) => {
-        const mark = logo ? <Image src={logo} width={320} height={140} alt={name} /> : name;
-        return (
-          <li key={name}>
-            {url ? (
-              <a href={url} target="_blank" rel="noopener sponsored">
-                {mark}
-              </a>
-            ) : (
-              mark
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** The title partner's name stands over the main stage; the others hang as banners from the thread. */
+/** The page for partners: the main stage, every kind of partner, and who was there before. */
 export default function SponsorshipPage() {
-  const [title, ...others] = partners;
+  const [title] = partners;
   return (
     <section className="partners" id="sponsorship">
       <div className="wrap partners-head">
@@ -53,32 +32,24 @@ export default function SponsorshipPage() {
         </div>
       </div>
 
-      <div className="wrap marquee">
-        <div className="beams" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="board">
+      <div className="mainstage">
+        <Image
+          src="/assets/partners/main-stage.webp"
+          width={2880}
+          height={1324}
+          sizes="(max-width: 860px) 230vw, 100vw"
+          alt="The main stage of UPHORIA 2027 at night, with the crowd in front of it"
+          quality={88}
+          priority
+        />
+        <div className="wrap title-partner">
           <h2>{title.role}</h2>
-          <Names names={title.names} />
+          <LogoSlot role={title.role} />
           <p>{title.about}</p>
         </div>
-        <div className="deck" aria-hidden="true" />
       </div>
 
-      <ul className="wrap banners" id="banners">
-        {others.map((p) => (
-          <li key={p.role}>
-            <div>
-              <Names names={p.names} />
-              <h2>{p.role}</h2>
-              <p>{p.about}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <PartnerKinds />
 
       <div className="wrap past-brands" id="past-sponsors">
         <h2 className="rv loud">Past sponsors.</h2>

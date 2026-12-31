@@ -1,6 +1,6 @@
 import { books, days } from '@/content/uphoria';
 
-export type Row = { name: string; about: string; when: string; register?: string };
+export type Row = { name: string; about: string; when: string };
 
 /** '16:30' becomes ['4:30', 'pm'] */
 const clock = (time: string) => {
@@ -28,7 +28,6 @@ export const eventsOn = (day: number): Row[] =>
       name: e.name,
       about: e.about,
       when: timeRange(e.from, e.to),
-      register: e.register,
     }));
 
 /** '21:30' becomes '9:30 pm' */
