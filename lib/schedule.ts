@@ -1,6 +1,6 @@
 import { books, days } from '@/content/uphoria';
 
-export type Row = { name: string; about: string; when: string };
+type Row = { name: string; about: string; when: string };
 
 /** '16:30' becomes ['4:30', 'pm'] */
 const clock = (time: string) => {
@@ -18,17 +18,15 @@ export const timeRange = (from: string, to: string) => {
 export const dayLabel = (on: number[]) =>
   on.length === days.length ? 'Every day' : on.map((d) => `${days[d].date} Feb`).join(', ');
 
-/** Everything open to participants on one day, earliest first, all-day events last. */
-export const eventsOn = (day: number): Row[] =>
-  books
-    .flatMap((b) => b.events)
-    .filter((e) => e.days.includes(day))
-    .sort((a, b) => (a.from || '99').localeCompare(b.from || '99'))
-    .map((e) => ({
-      name: e.name,
-      about: e.about,
-      when: timeRange(e.from, e.to),
-    }));
-
 /** '21:30' becomes '9:30 pm' */
 export const startTime = (time: string) => clock(time).join(' ');
+
+/** One day's competitions by the hour they start, earliest first. Those that run all day come last, with an empty `start`. */
+export const startsOn = (day: number) => {
+  const hours = new Map<string, Row[]>();
+  for (const e of books.flatMap((b) => b.events).filter((e) => e.days.includes(day)))
+    hours.set(e.from, [...(hours.get(e.from) ?? []), { name: e.name, about: e.about, when: timeRange(e.from, e.to) }]);
+  return [...hours]
+    .sort(([a], [b]) => (a || '99').localeCompare(b || '99'))
+    .map(([from, rows]) => ({ start: from && startTime(from), rows }));
+};

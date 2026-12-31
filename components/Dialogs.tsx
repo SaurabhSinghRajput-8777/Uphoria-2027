@@ -5,7 +5,8 @@ import { flushSync } from 'react-dom';
 import { books, days, site } from '@/content/uphoria';
 import { coverStyle, coverSvg } from '@/lib/art/covers';
 import { eventPath } from '@/lib/slug';
-import { dayLabel, eventsOn, timeRange, type Row } from '@/lib/schedule';
+import { dayLabel, timeRange } from '@/lib/schedule';
+import DayPlan from './DayPlan';
 import { TurnLink } from './Turn';
 
 type Dialogs = {
@@ -63,8 +64,12 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       <dialog id="book" ref={bookRef} aria-labelledby="book-title" onClick={closeOnBackdrop}>
-        <div className="spread">
-          {page.kind === 'book' ? <BookPages index={page.index} /> : <DayPages index={page.index} />}
+        <div className={page.kind === 'book' ? 'spread' : 'plan'}>
+          {page.kind === 'book' ? (
+            <BookPages index={page.index} />
+          ) : (
+            <DayPlan index={page.index} onPick={(index) => setPage({ kind: 'day', index })} onNext={dialogs.openDay} />
+          )}
           <CloseButton />
         </div>
       </dialog>
@@ -83,40 +88,10 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A list of events. With `open`, each one gets its own Register button. */
-function Rows({ rows, open }: { rows: (Row & { date?: string })[]; open?: boolean }) {
-  return (
-    <ul>
-      {rows.map((r) => (
-        <li key={`${r.name} ${r.when}`}>
-          <b>{r.name}</b>
-          {r.about && <span>{r.about}</span>}
-          <em>
-            {r.date && <strong>{r.date}</strong>}
-            {r.when}
-          </em>
-          {open && (
-            <TurnLink
-              className="join"
-              href={eventPath(r.name)}
-              prefetch={false}
-              aria-label={`Explore and register: ${r.name}`}
-              onClick={(e) => e.currentTarget.closest('dialog')?.close()}
-            >
-              Explore &amp; Register
-            </TurnLink>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** One art: its cover on the left, its competitions on the right. */
 function BookPages({ index }: { index: number }) {
   const { openBook } = useDialogs();
   const book = books[index];
-  const rows = book.events.map((e) => ({ ...e, when: timeRange(e.from, e.to), date: dayLabel(e.days) }));
   return (
     <>
       <div className="left" style={coverStyle(index)} dangerouslySetInnerHTML={{ __html: coverSvg(book.id) }} />
@@ -125,47 +100,30 @@ function BookPages({ index }: { index: number }) {
           {book.title}
         </h2>
         <p>{book.line}</p>
-        <Rows rows={rows} open />
+        <ul>
+          {book.events.map((e) => (
+            <li key={e.name}>
+              <b>{e.name}</b>
+              <span>{e.about}</span>
+              <em>
+                <strong>{dayLabel(e.days)}</strong>
+                {timeRange(e.from, e.to)}
+              </em>
+              <TurnLink
+                className="join"
+                href={eventPath(e.name)}
+                prefetch={false}
+                aria-label={`Explore and register: ${e.name}`}
+                onClick={(ev) => ev.currentTarget.closest('dialog')?.close()}
+              >
+                Explore &amp; Register
+              </TurnLink>
+            </li>
+          ))}
+        </ul>
         <div className="foot">
           <button className="btn dark" onClick={() => openBook((index + 1) % books.length)}>
             {index + 1 < books.length ? 'Next book' : 'Back to the first book'}
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
-
-/** One day: every competition by start time, then the main stage at night. */
-function DayPages({ index }: { index: number }) {
-  const { openDay } = useDialogs();
-  const { day, date, artist, night } = days[index];
-  const nightRows = night.map((n) => ({
-    name: n.name === 'Artist' && artist ? artist : n.name,
-    about: n.about === 'Main stage' ? '' : n.about,
-    when: timeRange(n.from, n.to),
-  }));
-  return (
-    <>
-      <div className="left day" style={coverStyle([2, 4, 1][index])}>
-        <p>
-          <b>{date}</b>
-          February
-        </p>
-      </div>
-      <div className="right" key={date}>
-        <h2 id="book-title" tabIndex={-1}>
-          {day}
-        </h2>
-        <p>
-          Day {index + 1} of {days.length}
-        </p>
-        <Rows rows={eventsOn(index)} open />
-        <h3>The night chapter</h3>
-        <Rows rows={nightRows} />
-        <div className="foot">
-          <button className="btn dark" onClick={() => openDay((index + 1) % days.length)}>
-            {index + 1 < days.length ? 'Next day' : 'Back to day 1'}
           </button>
         </div>
       </div>
