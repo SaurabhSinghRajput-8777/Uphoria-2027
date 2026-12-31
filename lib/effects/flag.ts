@@ -45,7 +45,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
   let raf = 0;
   let last = 0;
   let ready = false;
-  let inked = still ? 1 : 0; // the logo is inked on once, when the footer is first seen
+  let inked = still ? 1 : 0; // the logo is inked on once, just before it first comes into view
   let inking = false;
   const tap = { x: 0, y: 0, at: -100 };
 
@@ -61,7 +61,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
 
   const draw = (now: number) => {
     pointer.power += (pointer.goal - pointer.power) * 0.06;
-    if (inking) inked = Math.min(1, inked + Math.min(0.05, (now - last) / 1000) / 1.7);
+    if (inking) inked = Math.min(1, inked + Math.min(0.05, (now - last) / 1000) / 1.2);
     last = now;
     gl.uniform1f(at.v, inked);
     gl.uniform3f(at.w, tap.x, tap.y, Math.min(20, now / 1000 - tap.at));
@@ -106,14 +106,19 @@ export function mountFlag(canvas: HTMLCanvasElement) {
     draw(now);
   };
   // it only runs while the footer is on screen
-  const seen = new IntersectionObserver(
+  const seen = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    cancelAnimationFrame(raf);
+    if (entry.isIntersecting && ready && !still && !gl.isContextLost()) raf = requestAnimationFrame(loop);
+  });
+  // by the logo itself, because on a phone much of the footer lies above and below it
+  const near = new IntersectionObserver(
     (entries) => {
-      const entry = entries[entries.length - 1];
-      cancelAnimationFrame(raf);
-      if (entry.intersectionRatio > 0.45) inking = true;
-      if (entry.isIntersecting && ready && !still && !gl.isContextLost()) raf = requestAnimationFrame(loop);
+      if (!entries.some((e) => e.isIntersecting)) return;
+      inking = true;
+      near.disconnect();
     },
-    { threshold: [0, 0.5] },
+    { rootMargin: '0px 0px 25% 0px' },
   );
   const start = () => {
     ready = setup();
@@ -121,6 +126,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
     resize();
     seen.disconnect();
     seen.observe(panel);
+    if (!inking) near.observe(mark);
   };
   const onMove = (e: PointerEvent) => {
     const box = panel.getBoundingClientRect();
@@ -158,6 +164,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
     picture.onload = null;
     cancelAnimationFrame(raf);
     seen.disconnect();
+    near.disconnect();
     size.disconnect();
     panel.removeEventListener('pointermove', onMove);
     panel.removeEventListener('pointerdown', onTap);

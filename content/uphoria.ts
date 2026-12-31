@@ -33,10 +33,25 @@ export const conveners = [
   { role: 'Co-Convener', name: 'Anshuman Bansal', photo: '/assets/anshuman-bansal.webp' },
 ];
 
-/* Who to ask about registering for an event, from "Contact us" in the event brochure. While the list is empty, the card says it follows. */
+/* Who to ask, on the two cards in the footer. While a list is empty, its card says it follows.
+   The registration contacts are from "Contact us" in the event brochure, the sponsorship ones from the Co-Convener. */
 export const enquiries = [
-  { name: 'Shorya Jain', phone: '92119 60959' },
-  { name: 'Nishika Upadhyay', phone: '92595 59951' },
+  {
+    id: 'ask-registration',
+    title: 'Event registration enquiries',
+    people: [
+      { name: 'Shorya Jain', phone: '92119 60959' },
+      { name: 'Nishika Upadhyay', phone: '92595 59951' },
+    ],
+  },
+  {
+    id: 'ask-sponsorship', // "Partner with us" on the Sponsorship page leads here
+    title: 'Sponsorship enquiries',
+    people: [
+      { name: 'Bhoomi Mishra', phone: '91665 33577' },
+      { name: 'Kushagra Garg', phone: '79887 28989' },
+    ],
+  },
 ];
 
 /* The brochures. Each url is a link on Google Drive, since the PDFs are too big for some hosts (over 25 MB). While a url is '' its button says it comes soon. */
@@ -51,7 +66,6 @@ export const site = {
   closes: '2027-02-17T01:00:00+05:30',
   dates: '14 to 16 February 2027',
   registerUrl: 'https://unstop.com/college-fests/uphoria-2027-bennett-university-bu-greater-noida-587260', // the whole fest on Unstop; each event has its own link below
-  sponsorEmail: '', // sponsorship desk email
   instagram: 'https://www.instagram.com/uphoriabennett/',
   linkedin: 'https://www.linkedin.com/school/bennett-university/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Bennett+University+Greater+Noida',

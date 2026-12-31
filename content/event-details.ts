@@ -1563,7 +1563,7 @@ export const eventDetails: Record<string, EventDetail> = {
     ],
     prizes: [
       { place: 'Winner', prize: '₹40,000', also: 'certificates' },
-      { place: '1st Runner Up', prize: '₹25,000', also: 'certificates' },
+      { place: '1st Runner Up', prize: '₹20,000', also: 'certificates' },
       { place: '2nd Runner Up', prize: '₹15,000', also: 'certificates' },
     ],
     close:

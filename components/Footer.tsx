@@ -37,21 +37,7 @@ export default function Footer() {
       <div className="finale">
         <Flag />
         <div className="wrap">
-          <address className="endask" id="contact" tabIndex={-1}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8.200 3.500 5 4.400c-1 .3-1.600 1.200-1.500 2.200C4.300 14 10 19.700 17.400 20.500c1 .1 1.900-.5 2.200-1.500l.9-3.200-4.800-2.300-2 2.200c-2.300-1.100-4.300-3.100-5.400-5.400l2.200-2Z" />
-            </svg>
-            <div>
-              <h3>Event registration enquiries</h3>
-              {enquiries.length === 0 && <p>To be announced</p>}
-            </div>
-            {enquiries.map((e) => (
-              <a key={e.name} href={tel(e.phone)}>
-                <span>{e.name}</span> {e.phone}
-              </a>
-            ))}
-          </address>
-          <div className="endhead">
+          <div className="endhead" id="contact" tabIndex={-1}>
             <h2 className="loud">Every story has its own storytellers.</h2>
             <div>
               <b>The People Behind the Story</b>
@@ -61,6 +47,24 @@ export default function Footer() {
               </p>
             </div>
           </div>
+          <div className="endasks">
+            {enquiries.map(({ id, title, people }) => (
+              <address className="endask" key={id} id={id} tabIndex={-1}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8.200 3.500 5 4.400c-1 .3-1.600 1.200-1.500 2.200C4.300 14 10 19.700 17.400 20.500c1 .1 1.900-.5 2.200-1.500l.9-3.200-4.800-2.300-2 2.200c-2.300-1.100-4.300-3.100-5.400-5.400l2.200-2Z" />
+                </svg>
+                <h3>{title}</h3>
+                {people.length === 0 && <p>To be announced</p>}
+                <div>
+                  {people.map((e) => (
+                    <a key={e.name} href={tel(e.phone)}>
+                      <span>{e.name}</span> {e.phone}
+                    </a>
+                  ))}
+                </div>
+              </address>
+            ))}
+          </div>
           <div className="endbrand">
             <div
               className="endlogo"
@@ -68,9 +72,6 @@ export default function Footer() {
               aria-label="Bennett University’s Uphoria 2027. Some Stories Never End."
             />
             <FestDays />
-            <p className="endword">
-              <i>To be continued...</i> Until our stories meet again.
-            </p>
           </div>
           <div>
             <ul className="endpeople">

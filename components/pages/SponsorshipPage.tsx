@@ -1,6 +1,5 @@
 import Image from 'next/image';
-import { partners, pastSponsors, site } from '@/content/uphoria';
-import { MailButton } from '../Dialogs';
+import { partners, pastSponsors } from '@/content/uphoria';
 import { TurnLink } from '../Turn';
 import LogoSlot from './LogoSlot';
 import PartnerKinds from './PartnerKinds';
@@ -18,13 +17,9 @@ export default function SponsorshipPage() {
             minds, creators and changemakers. Make your brand part of the UPHORIA experience.
           </p>
           <div className="more">
-            <MailButton
-              to={site.sponsorEmail}
-              subject="Sponsoring Uphoria 2027"
-              pendingTitle="Partner with Uphoria 2027"
-            >
+            <a className="btn" href="#ask-sponsorship">
               Partner with us
-            </MailButton>
+            </a>
             <TurnLink className="link" href="/brochure#brochure">
               See the brochure
             </TurnLink>

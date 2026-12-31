@@ -173,19 +173,3 @@ export function RegisterButton({
     </button>
   );
 }
-
-type MailProps = { to: string; subject: string; pendingTitle: string; className?: string; children: React.ReactNode };
-
-/** Starts an email to a desk, or shows a note while that address is empty. */
-export function MailButton({ to, subject, pendingTitle, className = 'btn', children }: MailProps) {
-  const { openNote } = useDialogs();
-  const write = () => {
-    if (to) window.location.assign(`mailto:${to}?subject=${encodeURIComponent(subject)}`);
-    else openNote(pendingTitle, 'The contact for this desk is being finalised. Until then, message us on Instagram.');
-  };
-  return (
-    <button className={className} onClick={write}>
-      {children}
-    </button>
-  );
-}
