@@ -5,13 +5,14 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PAGES } from '@/lib/pages';
 import { RegisterButton } from './Dialogs';
-import { TurnLink } from './Turn';
+import { TurnLink, useTurn } from './Turn';
 
 export default function Nav() {
   const [solid, setSolid] = useState(false);
   const [away, setAway] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const turn = useTurn();
   // the Back button can change the page while the menu is open
   const [menuOf, setMenuOf] = useState(path);
   if (menuOf !== path) {
@@ -92,6 +93,22 @@ export default function Nav() {
             {label}
           </TurnLink>
         ))}
+        {/* the contacts stand at the foot of every page */}
+        <TurnLink
+          href={`${path}#contact`}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setOpen(false);
+            // once the phone's menu has let the page go
+            setTimeout(() => {
+              turn(`${path}#contact`);
+              document.getElementById('contact')?.focus({ preventScroll: true });
+            }, 60);
+          }}
+        >
+          Contact us
+        </TurnLink>
       </nav>
       <RegisterButton className="btn small" />
       <button

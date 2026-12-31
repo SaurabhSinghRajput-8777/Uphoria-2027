@@ -37,7 +37,7 @@ export default function Footer() {
       <div className="finale">
         <Flag />
         <div className="wrap">
-          <address className="endask">
+          <address className="endask" id="contact" tabIndex={-1}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8.200 3.500 5 4.400c-1 .3-1.600 1.200-1.500 2.200C4.300 14 10 19.700 17.400 20.500c1 .1 1.900-.5 2.200-1.500l.9-3.200-4.800-2.300-2 2.200c-2.300-1.100-4.300-3.100-5.400-5.400l2.200-2Z" />
             </svg>
