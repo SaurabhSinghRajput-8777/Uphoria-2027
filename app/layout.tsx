@@ -21,10 +21,12 @@ const sans = localFont({
   weight: '400 700',
 });
 
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const rawHost =
+  process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.CF_PAGES_URL;
+const siteUrl = rawHost ? (rawHost.startsWith('http') ? rawHost : `https://${rawHost}`) : 'https://uphoria.co.in';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: site.title,
   description:
     'Uphoria 2027, Bennett University’s cultural fest. 14 to 16 February 2027, Greater Noida. Music, dance, theatre, fashion, art, gaming and three nights on the main stage.',

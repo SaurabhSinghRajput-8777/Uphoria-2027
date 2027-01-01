@@ -1,9 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  output: 'export',
   poweredByHeader: false,
-  redirects: async () => [{ source: '/accommodation', destination: '/stay', permanent: false }], // the menu calls it that
-  images: { qualities: [75, 88] },
+  images: { unoptimized: true, qualities: [75, 88] },
 };
 
 export default nextConfig;
