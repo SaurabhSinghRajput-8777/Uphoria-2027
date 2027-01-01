@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { site } from '@/content/uphoria';
 import { TurnProvider } from '@/components/Turn';
+import { safeJsonLd, siteGraphJsonLd, SITE_URL } from '@/lib/seo';
 import './globals.css';
 import './pages.css';
 
@@ -21,21 +22,49 @@ const sans = localFont({
   weight: '400 700',
 });
 
-const rawHost =
-  process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.CF_PAGES_URL;
-const siteUrl = rawHost ? (rawHost.startsWith('http') ? rawHost : `https://${rawHost}`) : 'https://uphoria.co.in';
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: site.title,
   description:
     'Uphoria 2027, Bennett University’s cultural fest. 14 to 16 February 2027, Greater Noida. Music, dance, theatre, fashion, art, gaming and three nights on the main stage.',
+  keywords: [
+    'Uphoria 2027',
+    'Uphoria Bennett University',
+    'Bennett University cultural fest',
+    'Bennett University fest 2027',
+    'Uphoria Greater Noida',
+    'Some Stories Never End',
+    'Delhi NCR college fest 2027',
+    'Uphoria competitions registration',
+  ],
+  authors: [{ name: 'Bennett University' }],
+  creator: 'Bennett University',
+  publisher: 'Bennett University',
+  alternates: { canonical: '/' },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   openGraph: {
     type: 'website',
+    locale: 'en_IN',
+    siteName: 'Uphoria 2027',
+    url: '/',
     title: site.title,
     description: `Bennett University’s cultural fest. ${site.dates}.`,
   },
-  twitter: { card: 'summary_large_image' },
+  twitter: {
+    card: 'summary_large_image',
+    title: site.title,
+    description: `Bennett University’s cultural fest. ${site.dates}.`,
+  },
 };
 
 export const viewport: Viewport = { themeColor: '#40011e' };
@@ -44,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`} data-scroll-behavior="smooth">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(siteGraphJsonLd) }} />
         <TurnProvider>{children}</TurnProvider>
       </body>
     </html>

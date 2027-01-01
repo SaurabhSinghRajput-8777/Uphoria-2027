@@ -154,7 +154,7 @@ export function TurnLink({ href, onClick, ...rest }: ComponentProps<typeof Link>
   return (
     <Link
       href={href}
-      prefetch
+      prefetch={false}
       onClick={(e) => {
         onClick?.(e);
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
