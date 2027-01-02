@@ -44,6 +44,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
   let at: Record<string, WebGLUniformLocation | null> = {};
   let raf = 0;
   let last = 0;
+  let rested = 0; // how long the satin has stood still for a finger on the photo wall (lib/effects/wall.ts)
   let ready = false;
   let inked = still ? 1 : 0; // the logo is inked on once, just before it first comes into view
   let inking = false;
@@ -65,7 +66,7 @@ export function mountFlag(canvas: HTMLCanvasElement) {
     last = now;
     gl.uniform1f(at.v, inked);
     gl.uniform3f(at.w, tap.x, tap.y, Math.min(20, now / 1000 - tap.at));
-    gl.uniform1f(at.t, still ? 4 : now / 1000);
+    gl.uniform1f(at.t, still ? 4 : (now - rested) / 1000);
     gl.uniform3f(at.m, pointer.x, pointer.y, pointer.power);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -101,6 +102,11 @@ export function mountFlag(canvas: HTMLCanvasElement) {
 
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
+    if ('swipe' in document.documentElement.dataset) {
+      rested += now - last;
+      last = now;
+      return;
+    }
     const lively = (inking && inked < 1) || now / 1000 - tap.at < 2.5 || pointer.goal;
     if (now - last < (lively ? 15 : 30)) return; // slow waves need no more than about 30 frames a second
     draw(now);

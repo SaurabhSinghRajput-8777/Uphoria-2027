@@ -190,6 +190,13 @@
     height: 100%;
     backface-visibility: hidden;
   }
+  @media (hover: none) {
+    /* a phone keeps each photo as it is while the wall turns, and does not draw it again at every step */
+    .drum,
+    .drum figure {
+      will-change: transform;
+    }
+  }
   .drum img {
     width: 100%;
     height: 100%;

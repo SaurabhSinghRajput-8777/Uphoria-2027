@@ -2,6 +2,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 
 /**
  * Hangs the photos on the inside of a round wall, with the visitor in the middle. Drag, swipe or use the arrow keys.
+ * A mouse turns the visitor, so the photos go the other way; under a finger they go with the finger.
  * Many photos go around more than once: the room stays small and round, and only the turn in front of the visitor shows.
  */
 export function mountWall(wall: HTMLElement) {
@@ -15,10 +16,22 @@ export function mountWall(wall: HTMLElement) {
   let around = 1; // how many times the photos go around
   let turn = 0;
   let speed = 0;
-  let held: { x: number; t: number } | null = null;
+  let held: { id: number; x: number; t: number } | null = null;
+  let way = 1; // where the photos drift by themselves: after a swipe, on in the same direction
   let raf = 0;
   let last = 0;
   let lastY = scrollY;
+
+  /* While a finger turns the wall, the silk behind the page and the satin of the footer wait, so a phone draws only the photos. */
+  const page = document.documentElement;
+  let calm: ReturnType<typeof setTimeout>;
+  const quiet = (on: boolean) => {
+    clearTimeout(calm);
+    if (on) page.dataset.swipe = '';
+    else calm = setTimeout(() => delete page.dataset.swipe, 900);
+  };
+  /** When it happened. A slow phone hears of a finger late, so there the time of the touch itself counts. */
+  const time = (e: PointerEvent) => (e.pointerType === 'mouse' ? performance.now() : e.timeStamp);
 
   const place = () => {
     drum.style.transform = `translateZ(${radius}px) rotateY(${turn}rad)`;
@@ -56,7 +69,7 @@ export function mountWall(wall: HTMLElement) {
     lastY = scrollY;
     if (!held) {
       speed *= Math.exp(-dt / 500);
-      turn += speed * dt + (still ? 0 : dt * 0.00007 + moved * 0.00035);
+      turn += speed * dt + (still ? 0 : way * dt * 0.00007 + moved * 0.00035);
     }
     place();
     raf = requestAnimationFrame(loop);
@@ -65,7 +78,9 @@ export function mountWall(wall: HTMLElement) {
   wall.addEventListener(
     'pointerdown',
     (e) => {
-      held = { x: e.clientX, t: performance.now() };
+      if (held) return; // a second finger
+      held = { id: e.pointerId, x: e.clientX, t: time(e) };
+      if (e.pointerType !== 'mouse') quiet(true);
       speed = 0;
       wall.classList.add('drag');
     },
@@ -74,16 +89,30 @@ export function mountWall(wall: HTMLElement) {
   addEventListener(
     'pointermove',
     (e) => {
-      if (!held) return;
-      const now = performance.now();
-      const by = -(e.clientX - held.x) / radius / 1.1;
-      turn -= by;
-      speed = -by / Math.max(8, now - held.t);
-      held = { x: e.clientX, t: now };
+      if (!held || held.id !== e.pointerId) return;
+      const now = time(e);
+      const dx = e.clientX - held.x;
+      const pace = Math.max(8, now - held.t);
+      if (e.pointerType === 'mouse') {
+        const by = dx / radius / 1.1;
+        turn += by;
+        speed = by / pace;
+      } else {
+        const by = -dx / radius; // the photo in front stays under the finger
+        turn += by;
+        speed += (by / pace - speed) * 0.4; // one uneven step does not decide how far it runs on
+      }
+      held = { id: e.pointerId, x: e.clientX, t: now };
     },
     { signal },
   );
-  const drop = () => {
+  const drop = (e: PointerEvent) => {
+    if (!held || held.id !== e.pointerId) return;
+    if (e.pointerType !== 'mouse') {
+      quiet(false);
+      if (time(e) - held.t > 90) speed = 0; // the finger had stopped before it let go
+      if (speed) way = Math.sign(speed);
+    }
     held = null;
     wall.classList.remove('drag');
   };
@@ -110,6 +139,8 @@ export function mountWall(wall: HTMLElement) {
   io.observe(wall);
   return () => {
     events.abort();
+    clearTimeout(calm);
+    delete page.dataset.swipe;
     ro.disconnect();
     io.disconnect();
     cancelAnimationFrame(raf);

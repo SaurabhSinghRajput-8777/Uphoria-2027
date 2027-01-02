@@ -71,9 +71,10 @@ export function mountSilk(canvas: HTMLCanvasElement) {
   };
   let clear = setup();
 
+  let rested = 0; // how long the folds have stood still for a finger, so they go on from where they were
   const draw = (now: number) => {
     gl.uniform2f(uSize, canvas.width, canvas.height);
-    gl.uniform1f(uTime, still ? 3 : now / 1000 + 3);
+    gl.uniform1f(uTime, still ? 3 : (now - rested) / 1000 + 3);
     gl.uniform1f(uScroll, (scrollY / innerHeight) * 0.55);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
@@ -90,16 +91,20 @@ export function mountSilk(canvas: HTMLCanvasElement) {
     draw(performance.now());
   };
 
-  /** Whether a page is turning, or the evening over the hostel covers the whole screen. */
+  /** Whether a page is turning, a finger is turning the photo wall, or the evening over the hostel covers the whole screen. */
   const unseen = () =>
     'turn' in document.documentElement.dataset ||
+    'swipe' in document.documentElement.dataset ||
     (scrollY < innerHeight * 1.5 && !!document.querySelector('.stay-stage'));
 
   let raf = 0;
   let last = 0;
+  let before = 0;
   let lastScroll = -1;
   const loop = (now: number) => {
     // full rate while scrolling, about 25 fps at rest
+    if (before && 'swipe' in document.documentElement.dataset) rested += now - before;
+    before = now;
     const moved = scrollY !== lastScroll;
     if (now - last > (moved ? 15 : 40) && (moved || !unseen())) {
       last = now;
